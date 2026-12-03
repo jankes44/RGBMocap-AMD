@@ -110,3 +110,31 @@ workflow have been hardware-tested.
 
 Local benchmark receipts and logs are kept in work/sam-benchmark/ and work/;
 they include user-derived outputs and are intentionally excluded from Git.
+
+## GVHMR body comparison — 2026-12-03
+
+Same RX 7600, 448-frame / 14.93-second source, Low Memory mode, static camera,
+correction enabled, fresh project with no cached stages:
+
+| Workflow | Wall time including preview | Difference |
+| --- | ---: | ---: |
+| ExMR, optimized feature attention | 324.096s (5m24s) | reference |
+| GVHMR body, original FP32 | 284.274s (4m44s) | 39.822s / 12.3% less time |
+
+GVHMR used ViTPose flip testing and HMR2, batch 4, full temporal context.
+It avoids SAM/Sapiens/HaMeR but does not estimate articulated fingers.
+Standalone FBX writing and validation were outside both timings. Small CPU
+regression checks ran during the GVHMR measurement; timings are single desktop
+runs, not repeated controlled laboratory averages.
+
+The updated separate test runtime installed five additional pinned packages
+and eight auxiliary files, then passed actual GPU and both-model import checks.
+GVHMR corrected FBX reimport passed 65 bones and all 448 finite animated frames.
+Main-install GUI playback had zero video/mesh frame difference and no render
+errors. Sampled body poses broadly followed the video with differing arm/foot
+angles; there is no ground-truth capture and no objective accuracy ranking.
+The user stopped the final manual desktop check; switching was verified through
+real-window unit tests, not a completed manual interaction test.
+
+Local receipts: work/gvhmr-final.json, work/gvhmr-fbx-verification.json,
+work/gvhmr-playback.json. Private comparison project: projects/AMD-model-comparison.

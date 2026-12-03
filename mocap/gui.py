@@ -836,12 +836,13 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                 return
             self.switch_workspace_model(tool.key)
             return
+        from .amd_runtime import default_refinements
         previous=getattr(self,'_selected_tool','gvhmr')
-        choices=getattr(self,'_tool_refinement',{'gvhmr':(True,True,True,True)})
+        choices=getattr(self,'_tool_refinement',{'gvhmr':default_refinements()})
         if previous!=tool.key:
             if previous=='gvhmr':choices['gvhmr']=(self.htd_refine.isChecked(),self.footmr_refine.isChecked(),self.motion_correction.isChecked(),self.handflow_refine.isChecked())
             else:choices[previous]=(False,False,self.motion_correction.isChecked(),False)
-            values=choices.get(tool.key,(tool.key=='gvhmr',tool.key=='gvhmr',True,tool.key=='gvhmr'))
+            values=choices.get(tool.key,default_refinements(tool.key))
             for control,value in zip((self.htd_refine,self.footmr_refine,self.motion_correction,self.handflow_refine),values):
                 control.blockSignals(True);control.setChecked(value);control.blockSignals(False)
         self._selected_tool=tool.key;self._tool_refinement=choices
@@ -1002,12 +1003,13 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.restore_workflow_options({})
             self.camera_tools.restore_background({})
             self.handflow_refine.blockSignals(True)
-            self.handflow_refine.setChecked(self.model_choice.currentData()=='gvhmr')
+            from .amd_runtime import default_refinements
+            self.handflow_refine.setChecked(default_refinements(self.model_choice.currentData())[3])
             self.handflow_refine.blockSignals(False)
-            self._tool_refinement={'gvhmr':(True,True,True,True)}
-            for option in (self.htd_refine, self.footmr_refine, self.motion_correction):
+            self._tool_refinement={'gvhmr':default_refinements()}
+            for option, value in zip((self.htd_refine, self.footmr_refine, self.motion_correction), default_refinements()):
                 option.blockSignals(True)
-                option.setChecked(True)
+                option.setChecked(value)
                 option.blockSignals(False)
             self.active_result = self.selected_result()
             self.restore_correction_options({})
@@ -1082,6 +1084,9 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.status.setText(str(error))
             return False
         manifest = json.loads((project / "project.json").read_text(encoding="utf-8"))
+        from .amd_runtime import model_available
+        if not model_available(manifest.get('pipeline', {}).get('model', 'gvhmr')):
+            self.status.setText('This project uses a workflow not adapted to AMD yet.');return False
         self._rife_source_fps = float(manifest.get('source', {}).get('fps') or 0)
         self.set_motion_fps(manifest.get('fps_mode', 'default'))
         self.rife_interpolation.setChecked(bool(manifest.get('interpolation')))
@@ -1150,14 +1155,16 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             result = pending_result
             saved_selection = True
         self.handflow_refine.blockSignals(True)
-        self.handflow_refine.setChecked(has_handflow(result) if has_motion or saved_selection else pipeline.get('model','gvhmr')=='gvhmr')
+        from .amd_runtime import default_refinements
+        defaults = default_refinements(pipeline.get('model','gvhmr'))
+        self.handflow_refine.setChecked(has_handflow(result) if has_motion or saved_selection else defaults[3])
         self.handflow_refine.blockSignals(False)
         self.htd_refine.blockSignals(True)
-        self.htd_refine.setChecked(result_options(result)[0] if has_motion or saved_selection else True)
+        self.htd_refine.setChecked(result_options(result)[0] if has_motion or saved_selection else defaults[0])
         self.htd_refine.blockSignals(False)
         self.footmr_refine.blockSignals(True)
         # Existing projects keep their saved selection; new reconstructions default all on.
-        self.footmr_refine.setChecked(result_options(result)[1] if has_motion or saved_selection else True)
+        self.footmr_refine.setChecked(result_options(result)[1] if has_motion or saved_selection else defaults[1])
         self.footmr_refine.blockSignals(False)
         self.motion_correction.blockSignals(True)
         self.motion_correction.setChecked(result.startswith('corrected_') if has_motion or saved_selection else True)

@@ -78,6 +78,26 @@ person. Use Static Camera and the selected Low Memory mode. Keep Resource
 Safety enabled and close unused memory-heavy apps. Reconstruct, preview, then
 export FBX. Contact correction is available without a compiler.
 
+## GVHMR body workflow
+
+The AMD **AI Motion Model** selector offers **ExMR** and **GVHMR**. Switching
+models keeps separate results inside the same project. Other workflows are
+hidden in the AMD selector and retained in source for future adaptation; the
+standard CUDA selector is unchanged.
+
+For GVHMR, rerun **Setup_AMD.cmd** after updating, then select **GVHMR** and use
+**Model Manager > Download All**. Its body workflow requires GVHMR, HMR2 and
+ViTPose checkpoints, shared YOLO tracking and the registered **SMPL-X Neutral**
+file. It does not need SAM 3D Body, Sapiens, MANO or HaMeR. Setup obtains the
+small hash-pinned GVHMR inference support files separately from checkpoints.
+
+This AMD route uses a static camera and FP32 body inference. **HTD Refine**,
+**FootMR** and **HandFlow** are disabled because those add-ons are not adapted.
+It estimates body motion without articulated finger tracking. **Motion
+Correction**, preview and export remain available. ExMR remains the option with
+hand-feature reconstruction. Do not interpret fewer stages as a guaranteed
+speed or quality improvement on every clip.
+
 ## Troubleshooting and updates
 
 - Failed download: rerun Setup_AMD.cmd. Verified files are reused; interrupted
@@ -153,3 +173,15 @@ in an x64 Visual Studio developer terminal with CMake and Git installed.
 No NVIDIA GPU or CUDA toolkit is needed for this module.
 
 See [project state](team/state.md) for milestones and remaining work.
+
+## GVHMR validation — 2026-12-03
+
+The updated setup passed in the existing separate clean-test runtime, adding
+five pinned packages and eight GVHMR support assets (111 runtime packages).
+A fresh 448-frame Low Memory project completed in 284.274s, including
+correction and preview preparation. Compared with ExMR's 324.096s, that is
+39.822s / 12.3% less time. Corrected FBX reimport passed Blender 4.5 with 65
+bones and all 448 finite animated frames. Main-installation GUI playback had
+zero video/mesh frame difference and no rendering errors. The model dropdown
+and switching passed real-window unit checks; the user stopped the final
+manual desktop check. Targeted tests: 95 passed, 1 skipped, 46 subtests passed.

@@ -50,3 +50,20 @@ def test_every_profile_has_consistent_pinned_device_packages():
         for p in lock['packages']+packages:
             assert len(p['sha256']) == 64 and p['bytes'] > 0
             assert p.get('url', 'https://bundled').startswith('https://')
+
+
+def test_gvhmr_support_assets_exclude_checkpoints_and_datasets():
+    specs = setup_amd.gvhmr_asset_specs()
+    names = {Path(p['path']).name for p in specs}
+    assert {'smpl_mean_params.npz', 'smplx2smpl_sparse.pt', 'smpl_coco17_J_regressor.pt', 'smplx_verts437.pt'} <= names
+    assert all('/dataset/' not in p['path'] and '/models/' not in p['path'] for p in specs)
+
+
+def test_support_assets_preserve_unexpected_existing_files(tmp_path, monkeypatch):
+    target = tmp_path/'support.npz'
+    target.write_bytes(b'user data')
+    monkeypatch.setattr(setup_amd, 'ROOT', tmp_path)
+    monkeypatch.setattr(setup_amd, 'gvhmr_asset_specs', lambda: [dict(path='support.npz', bytes=1, sha256='0'*64)])
+    with pytest.raises(RuntimeError, match='Unexpected existing'):
+        setup_amd.gvhmr_assets(tmp_path/'cache')
+    assert target.read_bytes() == b'user data'

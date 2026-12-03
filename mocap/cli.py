@@ -167,8 +167,8 @@ def main(argv=None):
         with app_lock(ROOT) if mutates else nullcontext():
             from . import amd_runtime
             if amd_runtime.enabled():
-                if getattr(args, 'model', 'exmr') != 'exmr' or args.command not in {'check', 'models', 'reconstruct', 'project', 'export', 'correct', 'contacts'}:
-                    raise ValueError('The experimental AMD CLI currently supports only ExMR workflows.')
+                if not amd_runtime.model_available(getattr(args, 'model', 'exmr')) or args.command not in {'check', 'models', 'reconstruct', 'project', 'export', 'correct', 'contacts'}:
+                    raise ValueError('The experimental AMD CLI supports ExMR and GVHMR body workflows.')
                 amd_runtime.verify(ROOT)
             else:
                 verify(ROOT)

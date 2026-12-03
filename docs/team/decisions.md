@@ -52,3 +52,11 @@ workaround, not a proven diagnosis of the underlying ROCm behavior. Fresh full
 validation passed in 324.096s with no cached project stages; playback and
 448-frame corrected FBX reimport passed. Installer retry and shortcut preservation
 also passed. 53 targeted tests pass including AMD/CUDA queues.
+
+2026-12-03 GVHMR: add body-only AMD routing without changing upstream FP32
+inference, flip testing or temporal context. Keep optional refinements disabled
+until separately adapted. Per user request, hide unsupported model workflows
+from the AMD selector while retaining implementation and CUDA UI. Preserve
+saved results and isolate comparison outputs. Installer now checks/downloads
+GVHMR support assets as well as importing the model modules. The 4m44s fresh
+run demonstrates only a modest speed gain over ExMR, not a real-time workflow.

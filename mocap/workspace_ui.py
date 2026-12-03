@@ -455,14 +455,17 @@ def build_workspace(w):
     selector = group("AI Motion Model", content_layout)
     w.model_choice = QComboBox()
     w.model_choice.setToolTip(tooltip_text('Choose the AI model used to create motion. Open Model Guide for a comparison.'))
+    from .amd_runtime import model_available
     for tool in MOTION_TOOLS.values():
-        w.model_choice.addItem(tool.label, tool.key)
+        if model_available(tool.key):
+            w.model_choice.addItem(tool.label, tool.key)
     from .local_choices import start_model
     w.model_choice.setCurrentIndex(w.model_choice.findData(start_model()))
     w.model_choice.setItemData(w.model_choice.findData('gvhmr'), tooltip_text('GVHMR: body tracking with optional hand and foot refinement. Sometimes better for unusual poses such as backflips in our subjective tests.'), Qt.ToolTipRole)
     selector.addWidget(w.model_choice)
     w.htd_refine = QCheckBox("HTD Refine")
-    w.htd_refine.setChecked(True)
+    from .amd_runtime import default_refinements
+    w.htd_refine.setChecked(default_refinements()[0])
     w.htd_refine.setToolTip(tooltip_text("Improve body motion consistency over time. Uses a saved result when available; otherwise run Reconstruct 3D."))
     selector.addWidget(w.htd_refine)
     w.refine_description = TooltipHelp("",w.htd_refine)
@@ -470,7 +473,7 @@ def build_workspace(w):
     w.refine_description.setWordWrap(True)
     selector.addWidget(w.refine_description)
     w.footmr_refine = QCheckBox("FootMR")
-    w.footmr_refine.setChecked(True)
+    w.footmr_refine.setChecked(default_refinements()[1])
     w.footmr_refine.setToolTip(tooltip_text("Improve foot angles using foot keypoints, after HTD if enabled. This does not lock feet to the floor. Run Reconstruct 3D if no saved result is available."))
     selector.addWidget(w.footmr_refine)
     w.footmr_description = TooltipHelp("",w.footmr_refine)
@@ -478,7 +481,7 @@ def build_workspace(w):
     w.footmr_description.setWordWrap(True)
     selector.addWidget(w.footmr_description)
     w.handflow_refine = QCheckBox("HandFlow")
-    w.handflow_refine.setChecked(True)
+    w.handflow_refine.setChecked(default_refinements()[3])
     w.handflow_refine.setToolTip(tooltip_text("Add finger tracking to GVHMR without changing body or wrist motion. Requires HandFlow and MANO files in Model Manager. Run Reconstruct 3D if no saved result is available."))
     selector.addWidget(w.handflow_refine)
     w.handflow_refine.toggled.connect(w.refinement_changed)

@@ -1,5 +1,10 @@
 # GVHMR
 
+**AMD fork:** use [Setup_AMD.cmd and the AMD guide](../AMD.md#gvhmr-body-workflow).
+The AMD profile currently supports body motion, correction and export; HTD,
+FootMR and HandFlow are unavailable. The standard CUDA controls below remain
+documented for the upstream distribution.
+
 [Original project](https://github.com/zju3dv/GVHMR) · [All model guides](README.md)
 
 GVHMR reconstructs SMPL-X body motion from one video. It does not infer fingers

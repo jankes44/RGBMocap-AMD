@@ -1,4 +1,4 @@
-"""Desktop capabilities for the opt-in AMD ExMR installation."""
+"""Desktop capabilities for the opt-in AMD installation."""
 from .amd_runtime import enabled
 
 def apply(window, defaults=False):
@@ -6,14 +6,12 @@ def apply(window, defaults=False):
         return
     if defaults:
         window.setWindowTitle('RGB MoCap | AMD Motion Workspace')
-        window.model_choice.setCurrentIndex(window.model_choice.findData('exmr'))
         window.compute_mode.setCurrentIndex(window.compute_mode.findData('low_memory'))
         window.exmr_camera.setCurrentIndex(window.exmr_camera.findData(True))
-    window.model_choice.setToolTip('ExMR is installed and supported by this AMD profile.')
-    for i in range(window.model_choice.count()):
-        item = window.model_choice.model().item(i)
-        if item is not None:
-            item.setEnabled(window.model_choice.itemData(i) == 'exmr')
+    window.model_choice.setToolTip('AMD workflows: ExMR and GVHMR body motion. Other workflows are not adapted yet.')
+    for control in (window.htd_refine, window.footmr_refine, window.handflow_refine):
+        control.setEnabled(False)
+        control.setToolTip('This optional GVHMR refinement is not adapted to AMD yet.')
     from .amd_runtime import correction_binary
     from .paths import ROOT
     if correction_binary(ROOT) is None:

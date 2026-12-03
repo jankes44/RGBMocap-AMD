@@ -122,7 +122,9 @@ class ModelWorkspace:
     def restore_workspace_settings(self,settings):
         from .motion_tools import result_options,has_handflow,result_kind
         gvhmr=self.model_choice.currentData()=='gvhmr'
-        kind=settings.get('result',result_kind(gvhmr,gvhmr,True,gvhmr))
+        from .amd_runtime import enabled as amd_enabled
+        refine=gvhmr and not amd_enabled()
+        kind=settings.get('result',result_kind(refine,refine,True,refine))
         for widget,value in ((self.htd_refine,result_options(kind)[0]),(self.footmr_refine,result_options(kind)[1]),
                              (self.handflow_refine,has_handflow(kind)),(self.motion_correction,kind.startswith('corrected_'))):
             widget.blockSignals(True);widget.setChecked(value);widget.blockSignals(False)
@@ -237,6 +239,8 @@ class ModelWorkspace:
                 for key, (name, _) in fields.items():
                     if key in values and self.default_option_text(getattr(self, name), key, values[key]) is not None:
                         groups[group][key] = values[key]
+        from .amd_runtime import enabled as amd_enabled
+        if amd_enabled():groups['gvhmr_options'] = dict(htd=False, footmr=False, handflow=False)
         return dict(groups,track_face=start.get('track_face') is True)
 
     def with_default_groups(self, settings, model):
@@ -268,8 +272,8 @@ class ModelWorkspace:
                 # These settings otherwise carry over between clips in the same session.
                 self.compute_mode.setCurrentIndex(self.compute_mode.findData(DEFAULT_RESOURCE_MODE))
                 self.camera_tools.restore_background({})
-                self._tool_refinement['gvhmr'] = (GVHMR_DEFAULTS['htd'], GVHMR_DEFAULTS['footmr'],
-                                                  True, GVHMR_DEFAULTS['handflow'])
+                from .amd_runtime import default_refinements
+                self._tool_refinement['gvhmr'] = default_refinements()
                 self.restore_prompthmr_options({'people': self.prompthmr_people.value()})
                 self.mamma_vggt_opt.setChecked(DEFAULT_ENABLED)
                 self.restore_track_face(False)
@@ -355,6 +359,9 @@ class ModelWorkspace:
     def open_workspace(self,root):
         try:
             root=Path(root).resolve();state=workspace.read(root)
+            from .amd_runtime import model_available
+            if not model_available(state['active_model']):
+                raise ValueError('This project uses a workflow not adapted to AMD yet.')
             workspace.model_project(root,state['active_model'],state)
             if self.workspace_root is not None and self.workspace_root!=root and not self.busy:
                 self.remember_workspace_model()
@@ -375,6 +382,9 @@ class ModelWorkspace:
     def switch_workspace_model(self,model,opening=False,*,fps_mode=None):
         root=self.workspace_root
         try:
+            from .amd_runtime import model_available
+            if not model_available(model):
+                raise ValueError('This workflow is not adapted to AMD yet.')
             state=workspace.read(root)
             if not opening:
                 view=self.workspace_view()

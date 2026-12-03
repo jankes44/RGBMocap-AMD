@@ -1,5 +1,8 @@
 # AI model guides
 
+The [AMD profile](../AMD.md) offers ExMR and GVHMR body motion in its selector.
+The other workflows below remain available to the standard CUDA distribution.
+
 Choose a model in **AI Motion Model** before preparing its files or opening
 videos. The app starts with the last model picked in the selector when its
 runtime is available. ExMR is the first-launch fallback. Reopening a project

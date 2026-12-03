@@ -27,7 +27,7 @@ Raw machine receipts remain local under evidence/ and are excluded from Git.
 
 ## Remaining limits
 
-Only the installed ExMR/static-camera workflow is verified. Other models,
+ExMR and GVHMR body/static-camera workflows are verified. Other models,
 clips beyond 15 seconds, moving cameras, motion-quality assessment, additional
 GPUs and a fresh Windows installation are unverified. No universal AMD or production-release
 claim is justified. Runtime packages and models stay local; the verified cp312 CPU correction
@@ -94,3 +94,45 @@ across different installed model paths. Earlier completed control project
 AMD-optimized-15s remains available; AMD-optimized-full-run is an interrupted
 benchmark. The original user project was preserved. No checkpoints, video,
 project artifacts or raw benchmark features are published.
+
+## GVHMR adaptation — verified (2026-12-03)
+
+AMD GUI/CLI now offer GVHMR body motion alongside ExMR. The selector hides
+unadapted workflows; their code and CUDA behavior remain. HTD, FootMR and
+HandFlow are disabled; static-camera FP32, correction and export are supported.
+The last supported model choice is remembered. Unsupported saved models fail
+with an explanation instead of creating an invalid selector state.
+
+Five pinned Python dependencies and eight pinned inference support assets were
+added to setup. The separate clean-test installation passed the updated setup,
+actual GPU verification and ExMR/GVHMR imports (111 packages total). This was
+an extension/retry of the earlier independent clean environment, not another
+fresh Windows or new-from-zero runtime installation.
+
+Fresh 448-frame Low Memory run in that independent runtime passed in 284.274s
+(4m44s), versus ExMR 324.096s: 39.822s / 12.3% less wall time. Both include
+correction and preview; standalone FBX writing is excluded. No cached stages.
+An earlier Automatic-mode attempt stopped on missing support data; its resumed
+success is a compatibility check, not an uninterrupted timing measurement.
+
+Final project: projects/AMD-model-comparison, with separate gvhmr/ and copied
+exmr/ results for the same clip. Original ExMR project remains untouched.
+Main-install preview refreshed; GVHMR corrected FBX reimport passed Blender
+4.5, 65 bones and all 448 finite, changing frames. GUI playback smoke passed
+zero video/mesh frame difference and no bone/mesh errors. Real-window unit
+checks verify two selector entries and switching with unsupported refinements
+off. Physical desktop switching check was interrupted by the user's Escape;
+no further desktop inputs were sent. Normal GUI launch was requested before
+that interruption; do not claim a final interactive switching check.
+
+Sampled front-projection body poses broadly follow the clip in both models,
+with arm/foot differences. This is visual inspection, not ground-truth accuracy.
+GVHMR has no articulated finger inference. Local evidence: work/gvhmr-final.json,
+work/gvhmr-fbx-verification.json, work/gvhmr-playback.json and
+work/gvhmr-exmr-comparison.png. All user-derived artifacts stay out of Git.
+Targeted suite: 95 passed, 1 skipped, 46 subtests passed. The skip is retained;
+actual correction and export were independently exercised in the full run.
+
+Next options (proposals, not implemented): benchmark reduced-precision GVHMR
+features, then evaluate a lighter single-frame model such as InstantHMR/PEAR
+including temporal stability and export adaptation. Current GVHMR remains FP32.

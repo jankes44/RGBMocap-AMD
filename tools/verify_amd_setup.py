@@ -15,6 +15,11 @@ def verify():
         HF_HOME=str(ROOT/'cache/huggingface'), TORCH_HOME=str(ROOT/'cache/torch'),
         YOLO_CONFIG_DIR=str(ROOT/'cache/ultralytics'))
     from mocap.amd_runtime import verify as verify_runtime
+    from tools.setup_amd import gvhmr_asset_specs
+    from tools.pinned_download import valid
+    for spec in gvhmr_asset_specs():
+        if not valid(ROOT/spec['path'], spec):
+            raise RuntimeError('Missing or invalid GVHMR support data: ' + spec['path'])
     result = verify_runtime(ROOT)
     import torch
     import torchvision
@@ -64,8 +69,14 @@ def verify():
                  'exmr.model.exmr', 'exmr.preprocessing.keypoints.sapiens2',
                  'exmr.preprocessing.body_features', 'exmr.preprocessing.hand_features'):
         importlib.import_module(name)
+    # Separate imports avoid collisions between the model-specific source trees.
+    subprocess.run([sys.executable, '-X', 'utf8', '-c',
+        "from mocap.engines import activate; activate('GVHMR'); "
+        "from hmr4d.utils.preproc.vitpose import VitPoseExtractor; "
+        "from hmr4d.utils.preproc.vitfeat_extractor import Extractor; "
+        "from hmr4d.model.gvhmr.gvhmr_pl_demo import DemoPL"], cwd=ROOT, check=True)
     result.update(passed=True, tests=['fp32/fp16 matmul', 'convolution', 'attention',
-        'GPU NMS', 'native correction import', 'FFmpeg/ffprobe', 'GUI/ExMR imports'],
+        'GPU NMS', 'native correction import', 'FFmpeg/ffprobe', 'GUI/ExMR/GVHMR imports'],
         python=sys.version.split()[0], torchvision=str(torchvision.__version__),
         model_inference_tested=False)
     return result

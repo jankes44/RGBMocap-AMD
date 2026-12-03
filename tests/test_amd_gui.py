@@ -16,6 +16,7 @@ def window():
     w.exmr_camera=QComboBox(w)
     w.exmr_camera.addItem('Static',True);w.exmr_camera.addItem('Moving',False)
     w.motion_correction=QCheckBox(w);w.motion_correction.setChecked(True)
+    w.htd_refine=QCheckBox(w);w.footmr_refine=QCheckBox(w);w.handflow_refine=QCheckBox(w)
     w.correction_button=QPushButton(w);w.correction_controls=QWidget(w)
     yield w
     w.close()
@@ -28,7 +29,9 @@ def test_amd_defaults_and_unsupported_correction(monkeypatch,window):
     assert not window.compute_mode.isEnabled()
     assert not window.motion_correction.isChecked()
     assert not window.motion_correction.isEnabled()
-    assert not window.model_choice.model().item(1).isEnabled()
+    assert not window.htd_refine.isEnabled()
+    assert not window.footmr_refine.isEnabled()
+    assert not window.handflow_refine.isEnabled()
     # Loading a saved moving-camera project must not silently change its setting.
     window.exmr_camera.setCurrentIndex(1)
     apply(window)
@@ -57,7 +60,64 @@ def test_amd_rejects_optional_cuda_route(monkeypatch):
 
 def test_gui_utility_workers_use_amd(monkeypatch):
     monkeypatch.setenv('RGB_MOCAP_BACKEND','rocm')
-    for stage in ('diagnose','save_project','save_fbx'):
+    for stage in ('diagnose','save_project','save_fbx','features','gvhmr','gvhmr_batch'):
         command=worker_command(stage)
         assert '.venv-amd' in command[0]
         assert command[-1]==stage
+
+
+def test_amd_model_filter_and_defaults(monkeypatch):
+    from mocap.amd_runtime import model_available, default_refinements
+    from mocap.motion_tools import MOTION_TOOLS
+    monkeypatch.setenv('RGB_MOCAP_BACKEND', 'rocm')
+    assert {key for key in MOTION_TOOLS if model_available(key)} == {'exmr', 'gvhmr'}
+    assert default_refinements() == (False, False, True, False)
+    monkeypatch.delenv('RGB_MOCAP_BACKEND')
+    assert all(model_available(key) for key in MOTION_TOOLS)
+    assert default_refinements() == (True, True, True, True)
+
+
+def test_real_amd_window_switches_without_optional_refinements(monkeypatch, tmp_path, window):
+    import json
+    from mocap import paths, project_workspace
+    from mocap.gui import MainWindow
+    monkeypatch.setenv('RGB_MOCAP_BACKEND', 'rocm')
+    monkeypatch.setattr(paths, 'HOME', tmp_path)
+    (tmp_path/'config').mkdir()
+    (tmp_path/'config/local.json').write_text(json.dumps({
+        'motion_model': 'flowhmr',
+        'default_settings': {'gvhmr_options': dict(htd=True, footmr=True, handflow=True)}}))
+    w = MainWindow()
+    try:
+        assert {w.model_choice.itemData(i) for i in range(w.model_choice.count())} == {'exmr', 'gvhmr'}
+        assert w.model_choice.currentData() == 'exmr'
+        root = project_workspace.create(tmp_path/'comparison', None,
+            dict(path=str(tmp_path/'missing.mp4'), duration=1, fps=30, frames=30), 'exmr')
+        assert w.open_workspace(root)
+        w.model_choice.setCurrentIndex(w.model_choice.findData('gvhmr'))
+        assert w.model_choice.currentData() == 'gvhmr'
+        assert w.selected_result() == 'corrected_initial'
+        assert not any(c.isChecked() or c.isEnabled() for c in (w.htd_refine,w.footmr_refine,w.handflow_refine))
+        w.model_choice.setCurrentIndex(w.model_choice.findData('exmr'))
+        assert w.selected_result() == 'corrected_initial'
+        w._reset_starting_settings = True
+        w.apply_default_settings()
+        assert w._tool_refinement['gvhmr'] == (False,False,True,False)
+    finally:
+        w.close()
+        w.deleteLater()
+        QApplication.instance().processEvents()
+
+
+def test_amd_cli_body_defaults_and_explicit_refinement_rejection(monkeypatch):
+    from mocap.cli import parser
+    from mocap.cli_workflows import stage_settings
+    monkeypatch.setenv('RGB_MOCAP_BACKEND', 'rocm')
+    monkeypatch.setattr('mocap.cli_workflows.saved', lambda name: None)
+    args = parser().parse_args(['reconstruct', 'clip.mp4', '--model', 'gvhmr'])
+    stages, result, _ = stage_settings(args, {}, True)
+    assert result == 'corrected_initial'
+    assert 'gvhmr' in stages and not {'refine', 'footmr', 'handflow'} & set(stages)
+    args.htd = True
+    with pytest.raises(ValueError, match='body motion only'):
+        stage_settings(args, {}, True)

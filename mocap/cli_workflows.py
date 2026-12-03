@@ -187,10 +187,13 @@ def stage_settings(args, state, corrected):
         existing = pipeline.get('result')
         previous = (dict(zip(('htd','footmr'), result_options(existing)), handflow=has_handflow(existing))
                     if existing in RESULTS else {})
-        choices = {key: True for key in ('htd','footmr','handflow')}
+        from .amd_runtime import enabled as amd_enabled
+        choices = {key: not amd_enabled() for key in ('htd','footmr','handflow')}
         choices.update({k:v for k,v in defaults.get('gvhmr_options', {}).items() if k in choices and type(v) is bool})
         choices.update(previous)
         choices.update({key: getattr(args,key) for key in choices if getattr(args,key) is not None})
+        if amd_enabled() and any(choices.values()):
+            raise ValueError('AMD GVHMR currently supports body motion only. Disable HTD, FootMR and HandFlow.')
         return MOTION_TOOLS[model].stages(refine=choices['htd'], footmr=choices['footmr'],
                                          handflow=choices['handflow'], correction=corrected), result_kind(correction=corrected, **choices), None
     flow = None

@@ -1,4 +1,4 @@
-"""Install the isolated AMD ExMR runtime from reviewed, hash-pinned packages."""
+"""Install the isolated AMD runtime from reviewed, hash-pinned packages."""
 import argparse
 import hashlib
 import json
@@ -59,6 +59,25 @@ def source_wheel(spec, cache):
         raise RuntimeError('Bundled source changed: ' + spec['name'])
     return wheel
 
+
+def gvhmr_asset_specs():
+    rows = json.loads((ROOT/'installer/external-assets.json').read_text(encoding='utf-8'))['files']
+    return [row for row in rows if row['path'].startswith((
+        'third_party/GVHMR/hmr4d/network/', 'third_party/GVHMR/hmr4d/utils/body_model/'))]
+
+
+def gvhmr_assets(cache):
+    """Fetch pinned inference support data; checkpoints/body models stay separate."""
+    for spec in gvhmr_asset_specs():
+        target = ROOT/spec['path']
+        if valid(target, spec):
+            continue
+        if target.exists():
+            raise RuntimeError('Unexpected existing GVHMR support data; preserve and inspect: ' + str(target))
+        source = download(cache, target.name, dict(spec, url=spec['urls'][0]), filename=target.name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
 def shortcut():
     # Pass paths in the environment, never interpolate them as PowerShell code.
     env = os.environ.copy()
@@ -74,7 +93,7 @@ def shortcut():
     $l.TargetPath=Join-Path $r '.venv-amd\Scripts\pythonw.exe'
     $l.Arguments='-X utf8 "'+(Join-Path $r 'tools\amd_gui.py')+'"'
     $l.WorkingDirectory=$r
-    $l.Description='RGB MoCap AMD - ExMR'
+    $l.Description='RGB MoCap AMD - ExMR and GVHMR'
     $l.Save()'''
     run(['powershell.exe', '-NoProfile', '-Command', script], env=env)
 
@@ -156,6 +175,7 @@ def install(args):
     target = ROOT/'.runtime/native'
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(binary, target/binary.name)
+    gvhmr_assets(cache/'gvhmr-assets')
     run([python, '-X', 'utf8', ROOT/'tools/verify_amd_setup.py', '--output', work/'verification.json'], env=env)
     verified = json.loads((work/'verification.json').read_text())
     if verified['architecture'] != arch:
@@ -168,7 +188,7 @@ def install(args):
         'verification': 'verification.json'}, indent=2)+'\n')
     print('\nAMD runtime installed and verified. Models are a separate step.\n'
           'Open RGBMoCapAMD-GUI.cmd (or the desktop shortcut), then open Model Manager.\n'
-          'Download ExMR weights and import registered SMPL-X / MANO and SAM 3D Body files.\n'
+          'Select ExMR or GVHMR in Model Manager. Download its weights and import required registered model files.\n'
           'Read docs/AMD.md for exact instructions. No system Python or driver was changed.', flush=True)
 
 def main():
