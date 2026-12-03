@@ -138,3 +138,35 @@ real-window unit tests, not a completed manual interaction test.
 
 Local receipts: work/gvhmr-final.json, work/gvhmr-fbx-verification.json,
 work/gvhmr-playback.json. Private comparison project: projects/AMD-model-comparison.
+
+## GVHMR mixed precision and InstantHMR — 2026-12-03
+
+Paired warmed 16-frame feature trials, batch 4, same RX 7600:
+
+| Precision | ViTPose | HMR2 | Keypoint difference from FP32, mean |
+| --- | ---: | ---: | ---: |
+| FP32 | 3.94–3.96s | 2.03–2.09s | reference |
+| FP16 | 0.521s | 0.358s | 0.0078 pixels |
+| BF16 | 0.556s | 0.374s | 0.0733 pixels |
+
+All finite; FP16 chosen. Only feature forwards use autocast; weights, CPU heatmap
+decode and temporal inference stay FP32. Peak Torch allocated memory was about
+2.6 GiB for these feature trials, nearly unchanged across precision modes.
+This is not whole-process/driver peak VRAM. Policy is scoped to the tested
+Windows gfx1102/Torch build; other runtime defaults remain unchanged.
+
+Fresh full 448-frame FP16 GVHMR run: **134.449s (2m14)** including correction
+and preview, 52.7% less time than the earlier FP32 284.274s. Entire-clip
+keypoints differ by 0.00948 pixels mean; corrected joints by 1.864 mm mean,
+5.899 mm maximum. Separate FBX validation passed 65 bones and 448 animated
+frames. Timing remains a single desktop run; lightweight CPU setup/download
+work happened concurrently. BF16 was tested on features, not a full reconstruction.
+
+InstantHMR medium-fit1 DirectML: **42.543s**, with a second fresh tracking/run
+through the retained developer tool completing in **41.201s**. Prediction calls
+totaled 7.409/7.455s; tracking took 31.848/30.466s. These timings include decode,
+model load and native MHR output saving, but **exclude correction, preview and
+FBX**. This is not yet a normal GUI/export workflow. The native output is
+camera-relative and exhibits substantially greater motion roughness on this
+clip. See [trial details](INSTANTHMR_AMD_TRIAL.md) for quality limits, pins and
+remaining integration work. No ground-truth accuracy claim is made.

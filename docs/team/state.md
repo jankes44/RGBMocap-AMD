@@ -133,6 +133,36 @@ work/gvhmr-exmr-comparison.png. All user-derived artifacts stay out of Git.
 Targeted suite: 95 passed, 1 skipped, 46 subtests passed. The skip is retained;
 actual correction and export were independently exercised in the full run.
 
-Next options (proposals, not implemented): benchmark reduced-precision GVHMR
-features, then evaluate a lighter single-frame model such as InstantHMR/PEAR
-including temporal stability and export adaptation. Current GVHMR remains FP32.
+## GVHMR precision and InstantHMR experiment — verified 2026-12-03
+
+GVHMR now defaults to scoped FP16 ViTPose/HMR2 forwards only on the tested
+Windows gfx1102/ROCm Torch build. CPU decoding and temporal inference remain
+FP32. FP32/BF16 overrides are available through RGB_MOCAP_GVHMR_PRECISION;
+unverified GPUs and CUDA remain FP32. Precision is in preprocessing/stage cache
+identities. Old results are preserved when observations are invalidated.
+
+Both half precisions passed the 16-frame paired trial, batch 4. FP16 was slightly
+faster and numerically closer to FP32 than BF16. Full fresh FP16 reconstruction
+passed in 134.449s (2m14), versus FP32 284.274s. Keypoints differed by 0.00948
+pixels on average; corrected joints by 1.864 mm mean / 5.899 mm maximum.
+These are differences from FP32, not accuracy against ground truth.
+Project: projects/AMD-GVHMR-FP16. Main-install preview refreshed. Corrected FBX
+passed Blender reimport, 65 bones, all 448 finite and changing animation frames.
+25 focused precision/attention/GUI/queue tests passed. No new interactive GUI
+playback check was performed for this precision change.
+
+InstantHMR medium-fit1 ran on AMD DirectML in isolated .venv-instanthmr-amd.
+Source/model pins and limitations: ../INSTANTHMR_AMD_TRIAL.md. Actual profile
+confirms GPU graph execution with some CPU body operations. Same full clip with
+fresh YOLO tracking took 42.543s, including model load/native output writes but
+excluding correction, preview and FBX. All 448 meshes/poses finite. Results:
+projects/AMD-InstantHMR-15s; comparison-h264.mp4 provides synchronized views.
+InstantHMR roughness proxy is ~4.9x corrected GVHMR's; no accuracy ranking.
+It remains an experimental native-MHR runner, not a selectable normal GUI
+workflow. ExMR/GVHMR are retained. Native rig export, GUI integration, camera
+stabilization and correction remain unimplemented; do not conflate landmarks
+with an animation rig or label this a completed replacement workflow.
+
+Evidence: work/gvhmr-precision-trial.json, gvhmr-fp16-final.json,
+gvhmr-fp16-quality.json, gvhmr-fp16-fbx-verification.json; Instant receipts
+listed in its trial guide. All video, weights and generated data stay private.

@@ -32,6 +32,12 @@ is placed in the new app folder. RGBMoCapAMD-GUI.cmd also launches the editor.
 
 ## GPU profiles
 
+The tested RX 7600 profile now uses FP16 for GVHMR's ViTPose/HMR2 feature
+forwards, with FP32 temporal motion. The 448-frame test fell from 4m44s to
+2m14s including correction/preview. See [measurements](AMD_PERFORMANCE.md).
+InstantHMR has a separate [DirectML experiment](INSTANTHMR_AMD_TRIAL.md);
+it is not yet offered in the normal model selector or AMD setup.
+
 | GPU family | Package architecture | Validation |
 | --- | --- | --- |
 | RX 7600 / 7600 XT | gfx1102 | RX 7600 tested; XT untested |

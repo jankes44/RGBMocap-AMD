@@ -1,4 +1,4 @@
-"""Versioned GVHMR observations: stable FP32 settings and safe cache migration."""
+"""Versioned GVHMR observations with explicit precision and safe cache migration."""
 import hashlib
 import json
 from pathlib import Path
@@ -19,16 +19,17 @@ def configure_precision():
 
 def identity(project,batch):
     import torch
+    from .amd_gvhmr import precision
     from .models import BY_KEY
     def stamp(path):
         stat=path.stat()
         return [stat.st_size,stat.st_mtime_ns]
-    code=[Path(__file__),ROOT/'mocap/inference_data.py',ROOT/'mocap/engines.py',
+    code=[Path(__file__),ROOT/'mocap/inference_data.py',ROOT/'mocap/engines.py',ROOT/'mocap/amd_gvhmr.py',
           ROOT/'third_party/GVHMR/hmr4d/utils/preproc/vitpose.py',
           ROOT/'third_party/GVHMR/hmr4d/utils/preproc/vitfeat_extractor.py',
           ROOT/'third_party/GVHMR/hmr4d/network/hmr2/__init__.py',
           ROOT/'third_party/GVHMR/hmr4d/utils/preproc/vitpose_pytorch/src/vitpose_infer/model_builder.py']
-    value=dict(version=1,precision='float32',flip=True,deterministic_conv=True,
+    value=dict(version=2,precision=precision(torch),flip=True,deterministic_conv=True,
         batch=batch,torch=str(torch.__version__),cuda=torch.version.cuda,
         cudnn=torch.backends.cudnn.version(),gpu=torch.cuda.get_device_name(),
         threads=torch.get_num_threads(),code=[sha256(path) for path in code],

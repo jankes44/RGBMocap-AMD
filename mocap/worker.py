@@ -83,6 +83,7 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
             'optimization/camera_alignment.py','optimization/pipeline.py','scripts/demo_optimization.py'))
     if stage in ('gvhmr','features'):
         sources.append(Path(__file__).with_name('model_session.py'))
+        sources.append(Path(__file__).with_name('amd_gvhmr.py'))
         sources.extend((Path(__file__).with_name('inference_data.py'),
             Path(__file__).with_name('gvhmr_preprocess.py'),Path(__file__).with_name('gvhmr_attention.py'),
             ROOT/'third_party/GVHMR/hmr4d/network/gvhmr/relative_transformer.py',
@@ -102,6 +103,8 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
     identity = {"stage": stage, "code": [(_worker_hash if _worker_hash and p == Path(__file__) else predecessor[p.name] if _legacy_routing and p.name in predecessor else non_generator[p.name] if stage!='export' and p.name in non_generator else code_hash(p)) for p in sources], "inputs": [], "models": []}
     if stage in ('gvhmr','features'):
         import torch
+        from .amd_gvhmr import precision
+        identity['feature_precision'] = precision(torch)
         identity['runtime']=[str(torch.__version__),torch.version.cuda,torch.backends.cudnn.version(),
                              torch.cuda.get_device_name() if torch.cuda.is_available() else 'no_cuda',
                              os.environ.get('RGB_MOCAP_WORKER_THREADS'),os.environ.get('RGB_MOCAP_COMPUTE_MODE')]

@@ -60,3 +60,14 @@ from the AMD selector while retaining implementation and CUDA UI. Preserve
 saved results and isolate comparison outputs. Installer now checks/downloads
 GVHMR support assets as well as importing the model modules. The 4m44s fresh
 run demonstrates only a modest speed gain over ExMR, not a real-time workflow.
+
+2026-12-03 precision follow-up: supersede the tested RX 7600 GVHMR FP32 feature
+policy with scoped FP16, retaining FP32 motion/decoding and upstream CUDA.
+Both FP16/BF16 passed feature trials; FP16 was faster and closer to FP32.
+Full corrected run/export validated. Include precision in cache identities.
+
+2026-12-03 InstantHMR: isolate DirectML from ROCm packages and preserve native
+MHR outputs. Two fresh full-video trials passed (~41–43s), but no world/contact
+correction or rig export exists. Keep it out of the supported GUI dropdown until
+those workflows are implemented and tested. Treat it as a promising fast-preview
+experiment; do not infer animation-rig semantics from its 70 landmarks.

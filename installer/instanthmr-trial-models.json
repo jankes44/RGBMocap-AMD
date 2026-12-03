@@ -1,0 +1,21 @@
+{
+  "repo": "momolesang/InstantHMR",
+  "revision": "fcde80ffe1181c946ef99251484c80083e8faede",
+  "files": [
+    {
+      "filename": "instanthmr-medium.onnx",
+      "sha256": "937dbcc55a9ab6e8236dd5212ff02d57e94fed6e11fcc27d78ca70d81ea9efe5",
+      "bytes": 129345069
+    },
+    {
+      "filename": "instanthmr-medium-fit1.onnx",
+      "sha256": "80ade00315dd38a3579c476a809efa3735374c0e127e9334d9cf05f5cf8a5311",
+      "bytes": 83175072
+    },
+    {
+      "filename": "mhr-body.onnx",
+      "sha256": "eca2224d724f91b9e4f4bd7c86f6eafc74ab59ff0494bfb462e375cd04dac0fb",
+      "bytes": 12676712
+    }
+  ]
+}
