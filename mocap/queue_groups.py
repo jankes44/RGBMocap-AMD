@@ -25,8 +25,12 @@ def grouped_jobs(jobs, root):
     # ExMR benefits for both one and multiple actors. FlowHMR's measured gain
     # is for one actor; retain its existing two-phase multi-person scheduling.
     joined = {}
+    from .amd_runtime import enabled as amd_enabled
     for stages,batch in [(('exmr_preprocess','exmr_features','exmr'),'exmr_batch'),
                          (('flow_features','flowhmr'),'flow_batch')]:
+        # On the tested Windows ROCm runtime SAM slows sharply after Sapiens
+        # in the same process. Retain actor batching, but isolate model phases.
+        if batch=='exmr_batch' and amd_enabled():continue
         if batch=='flow_batch' and len(projects)!=1:continue
         if not all(stage in buckets for stage in stages):continue
         items=[[_item(a) for a in buckets[stage]] for stage in stages]
@@ -83,6 +87,8 @@ def join_single_pipeline(jobs, project):
     """Join only the ready queue head, after prepare/track chose its project."""
     if project is None or not jobs:return jobs
     stage = jobs[0][0]
+    from .amd_runtime import enabled as amd_enabled
+    if stage=='exmr_preprocess' and amd_enabled():return jobs
     stages = {'exmr_preprocess':('exmr_preprocess','exmr_features','exmr'),
               'flow_features':('flow_features','flowhmr')}.get(stage)
     if stages is None or tuple(s for s,_ in jobs[:len(stages)])!=stages:return jobs

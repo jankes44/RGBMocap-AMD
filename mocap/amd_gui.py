@@ -21,7 +21,7 @@ def apply(window, defaults=False):
         window.motion_correction.setChecked(False)
         window.motion_correction.blockSignals(blocked)
         window.motion_correction.setEnabled(False)
-        window.motion_correction.setToolTip('Build the AMD contact-correction module to enable this feature.')
+        window.motion_correction.setToolTip('Close the app and run Setup_AMD.cmd to install or repair contact correction.')
         window.correction_button.setEnabled(False)
         window.correction_controls.setEnabled(False)
     # These are the verified memory/camera settings for this installation.

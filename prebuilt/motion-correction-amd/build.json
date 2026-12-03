@@ -1,0 +1,16 @@
+{
+  "filename": "_motion_correction.cp312-win_amd64.pyd",
+  "bytes": 416768,
+  "sha256": "46a4c98bc742f765c4b45b739f90be08fb9f4613ff8564967234c5005d9b600b",
+  "python": "3.12.13",
+  "compiler": "MSVC 14.44.35207 x64",
+  "cmake_generator": "NMake Makefiles",
+  "dependencies": [
+    "pybind11 v2.11.1",
+    "Eigen 3.4.0"
+  ],
+  "source": "third_party/KimodoMotionCorrection",
+  "build_command": "tools/build_amd_correction.py",
+  "validation": "Independently rebuilt in the clean-folder runtime; 15 body-contact tests and corrected 448-frame FBX reimport passed on the RX 7600 host. See docs/AMD.md.",
+  "license": "../../third_party/KimodoMotionCorrection/LICENSE"
+}

@@ -118,7 +118,8 @@ class Sapiens2Keypoints:
         )
         output = np.empty((len(boxes), 63, 3), dtype=np.float32)
         cursor = 0
-        with batch_source(loader, batch_bytes=self.batch_size*3*1024*768*4) as batches, tqdm(total=len(boxes), desc="Sapiens2 keypoints", unit="frame") as pbar:
+        from mocap.amd_attention import attention
+        with attention(), batch_source(loader, batch_bytes=self.batch_size*3*1024*768*4) as batches, tqdm(total=len(boxes), desc="Sapiens2 keypoints", unit="frame") as pbar:
             for batch in batches:
                 prediction = _predict(
                     batch["inputs"].cuda().half(), self.model, self.codec, batch["data_samples"]

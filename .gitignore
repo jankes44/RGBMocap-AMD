@@ -116,3 +116,6 @@ third_party/**/.git/
 
 # Private machine verification receipts
 /docs/team/evidence/
+
+!/prebuilt/motion-correction-amd/_motion_correction.cp312-win_amd64.pyd
+/*.lnk

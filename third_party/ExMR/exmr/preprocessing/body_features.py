@@ -95,7 +95,10 @@ class SamBodyFeatures:
 
     TOKEN_DIM = 1024
 
-    def __init__(self, checkpoint_dir, fp16=False, batch_size=32, num_workers=8, device="cuda", low_memory=False):
+    def __init__(self, checkpoint_dir, fp16=False, batch_size=32, num_workers=8, device="cuda", low_memory=False, amd_tuning=True):
+        if amd_tuning:
+            from mocap.amd_attention import batch_size as amd_batch_size
+            batch_size = amd_batch_size(batch_size, torch)
         sam_3d_body, self._transforms, self._load_image, self._prepare_batch, self._to = (
             _import_sam_3d_body()
         )
@@ -157,7 +160,8 @@ class SamBodyFeatures:
         )
         tokens = torch.zeros((len(dataset), self.TOKEN_DIM), dtype=torch.float32)
         i = 0
-        with batch_source(loader, batch_bytes=self.batch_size*3*1024*1024*4) as batches, tqdm(total=len(dataset), desc="SAM 3D Body features", unit="frame") as pbar:
+        from mocap.amd_attention import attention
+        with attention(), batch_source(loader, batch_bytes=self.batch_size*3*1024*1024*4) as batches, tqdm(total=len(dataset), desc="SAM 3D Body features", unit="frame") as pbar:
             for batch in batches:
                 bs = batch["img"].shape[0]
                 batch = self._to(batch, self.device)

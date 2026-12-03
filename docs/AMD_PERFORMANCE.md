@@ -1,0 +1,112 @@
+# AMD performance measurements
+
+Tested 2026-12-03 on RX 7600 8 GiB, Ryzen 5 5500, 16 GiB RAM,
+Windows 10, torch 2.15.0+rocm10.2.0. Other cards are not covered by these
+measurements. All tests preserve input resolution and frame count.
+
+## SAM body feature sweep
+
+Sixteen frames sampled across a 448-frame, 30 fps capture. Fresh processes,
+eight warm-up frames, GPU synchronization around timing. Model loading is
+excluded. Fast-attention rows report the median of three measured runs.
+
+| Attention | Backbone precision | Batch | Seconds / 16 frames | Peak allocated GiB |
+| --- | --- | ---: | ---: | ---: |
+| Math | BF16 | 1 | 7.979 | 3.565 |
+| Math | BF16 | 2 | 6.902 | 3.789 |
+| Math | BF16 | 4 | 6.438 | 4.239 |
+| Math | BF16 | 8 | 60.530 | 5.137 |
+| Math | FP16 | 4 | 6.530 | 4.236 |
+| Math | FP16 | 8 | 60.010 | 5.130 |
+| Experimental fused | BF16 | 4 | 3.676 | 3.625 |
+| Experimental fused | BF16 | 8 | 3.283 | 3.907 |
+| Experimental fused | FP16 | 4 | 3.695 | 3.623 |
+| Experimental fused | FP16 | 8 | 3.289 | 3.904 |
+
+BF16 batch 8 with experimental attention was the fastest measured option.
+The scoped integration processed all 448 frames in 94.194 seconds after
+warm-up, plus 6.515 seconds to load the model. A separate fresh runtime
+reproduced the 16-frame result in 3.286 seconds. This is a SAM-only timing,
+not an end-to-end reconstruction claim.
+
+The full feature output was finite, shape 448 x 1024. On the sampled frames,
+relative L2 difference versus the math/BF16/batch-8 baseline was 0.001092;
+minimum frame cosine similarity was 0.99999899. This numerical comparison
+does not establish equivalent final motion quality. Math/BF16/batch-4 was
+much closer to the baseline (relative L2 7.29e-7) and is the conservative
+batch cap when early fast-attention configuration is absent.
+
+The opt-in is gated to the tested Windows gfx1102 runtime. Experimental ROCm
+kernel permission must be set before the backend first consults it. Fast
+backends remain disabled outside measured feature scopes; a GPU profiler verified
+math attention before and after the scope and flash attention inside it.
+FP16 did not improve throughput, so the existing BF16 backbone is preserved.
+
+## Other-stage attention and batch tests
+
+Paired tests used the same 16 sampled frames for Sapiens/HaMeR, and all 448
+frames with identical cached inputs for ExMR motion. Times below are means of
+two synchronized runs after warm-up; model loading is excluded.
+
+| Stage | Math attention | Experimental attention | Decision |
+| --- | ---: | ---: | --- |
+| Sapiens FP16, batch 4 | 3.501 s | 2.314 s | Enable scoped fast attention |
+| Sapiens FP16, batch 8 | 3.642 s | 2.348 s | Keep batch 4 |
+| HaMeR FP16, batch 8 | 0.865 s | 0.855 s | Keep existing path |
+| HaMeR FP16, batch 16 | 0.856 s | 0.857 s | Keep batch 8 and lower VRAM |
+| ExMR motion, 448 frames | 0.399 s | 0.384 s | Keep existing path |
+
+Sapiens fast batch 4 used 3.022 GiB peak allocation versus 3.211 GiB with
+math attention. Compared with baseline keypoints at the original 1920x1080
+image coordinates, mean displacement was 0.01977 pixels, 95th percentile
+0.04692 pixels and maximum 0.4493 pixels. Maximum confidence change was
+0.001465. No precision or crop-resolution change was made.
+
+All tested HaMeR outputs were exactly equal; enabling attention backends did
+not materially accelerate its existing implementation. ExMR motion saved only
+about 15 ms in this short warmed test and introduced a small numerical change
+(relative L2 2.36e-5), so no motion-attention change was adopted. These stages
+were tested, not assumed to benefit from the SAM optimization.
+
+## Complete workflow
+
+The final fresh-project run took **324.096 seconds (5m24s)** for 448 frames
+at 30 fps (14.933 seconds of video), including preparation, tracking,
+reconstruction, CPU contact correction and preview preparation. No prior
+project-stage outputs were reused. The runtime and driver had already been
+exercised by the preceding tests; this is not a first-ever kernel-cache timing.
+
+| Stage | Seconds |
+| --- | ---: |
+| Tracking | 32.437 |
+| Sapiens, including load/save | 84.062 |
+| SAM + HaMeR, including load/save | 148.687 |
+| ExMR motion, including load/save | 12.750 |
+| Contact correction | 3.907 |
+| Preview/export preparation | 17.485 |
+| Preparation, process startup and other overhead | 24.768 |
+
+Inference-loop timings were approximately 70s for Sapiens, 103s for SAM and
+25s for HaMeR. Standalone FBX writing and Blender verification were performed
+after the timed reconstruction, not included in 324.096s.
+
+Two earlier joined-worker runs reproduced severe SAM slowdown after Sapiens,
+whereas a fresh worker restored about 4.8 fps. The AMD queue therefore keeps
+these stages in separate processes, retaining per-phase multi-actor batching.
+The uninterrupted final test verified that this avoids the observed slowdown.
+The underlying ROCm/driver cause is not established; the CUDA queue is unchanged.
+
+All 448 optimized Sapiens frames were finite. Compared with the completed
+math-Sapiens/fast-SAM control, mean keypoint displacement was 0.0210 pixels,
+95th percentile 0.0503 pixels and maximum 2.720 pixels. Tracking boxes were
+identical. Final world translation differed by at most 0.000449m per component;
+body axis-angle component RMS difference was 0.001375 radians. These checks
+bound numerical changes on this clip, not ground-truth motion accuracy.
+
+Playback retained synchronized video/mesh frames with no rendering errors.
+Corrected FBX reimport in Blender 4.5 verified 65 bones and all 448 animated
+frames finite, with changing poses. Only this GPU and short static-camera
+workflow have been hardware-tested.
+
+Local benchmark receipts and logs are kept in work/sam-benchmark/ and work/;
+they include user-derived outputs and are intentionally excluded from Git.

@@ -26,3 +26,29 @@ corrected FBX reimport and 30 targeted tests passed. GUI controls enable when
 that module exists. Publish as RGBMocap-AMD, explicitly experimental; do not
 claim other models or clean-machine installation verified. Keep runtime,
 registered models, user projects and raw machine evidence out of Git.
+
+2026-12-03 installer decision: use an isolated AMD bootstrap and a separate
+reviewed package lock, preserving CUDA installers. Include a pinned cp312 CPU
+correction binary so end users need no compiler. Profile availability is not
+hardware validation: label all GPUs beyond RX 7600 experimental and reject
+unmatched/ambiguous GPUs. Separate runtime success from registered weight
+readiness. Clean-folder testing must not reuse the existing Python environment.
+
+2026-12-03 performance: preserve SAM BF16 and use scoped experimental fused
+attention only on the measured gfx1102/version combination. FP16 provided no
+throughput benefit. User explicitly expanded optimization to the complete run;
+test other stages independently before extending the policy. Do not equate
+isolated warm timings, resumed runs or finite features with cold-run performance
+or validated motion accuracy. Preserve the user's original cancelled project.
+
+2026-12-03 full-run follow-up: extend scoped fast attention to Sapiens after
+paired tests measured 34% less inference time and subpixel keypoint differences.
+Keep Sapiens batch 4, HaMeR batch 8 and existing motion attention; their larger
+batches/other attention settings did not provide a material benefit. Two full
+joined-worker runs reproduced slow SAM after Sapiens despite fast standalone
+and resumed workers. Isolate ExMR stages on AMD while retaining per-phase actor
+batching and the existing CUDA connected pipeline. This is an empirical routing
+workaround, not a proven diagnosis of the underlying ROCm behavior. Fresh full
+validation passed in 324.096s with no cached project stages; playback and
+448-frame corrected FBX reimport passed. Installer retry and shortcut preservation
+also passed. 53 targeted tests pass including AMD/CUDA queues.

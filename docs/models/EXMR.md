@@ -11,6 +11,9 @@ For a qualitative two-person contact example, see the
 
 ## Prepare files
 
+**AMD fork:** use [Setup_AMD.cmd and the AMD guide](../AMD.md). The normal
+installer described below is for the upstream CUDA distribution.
+
 Run the normal `install.cmd`; no separate ExMR setup command is needed.
 `Setup_MAMMA.cmd` and `Setup_PromptHMR.cmd` are optional for other workflows;
 ExMR does not require their native builds or system CUDA Toolkit.

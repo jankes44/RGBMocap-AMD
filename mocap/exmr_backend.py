@@ -141,6 +141,7 @@ def identity(project,stage):
         runtime['amd_runtime'] = dict(torch=str(torch.__version__), hip=torch.version.hip,
                                      device=torch.cuda.get_device_name(0),
                                      loader=sha256(ROOT/'mocap/amd_loading.py'))
+        runtime['amd_runtime']['attention_policy'] = sha256(ROOT/'mocap/amd_attention.py')
         if stage == 'exmr_features':
             runtime['amd_runtime']['sam_loader'] = sha256(UPSTREAM/'ExMR/third_party/sam-3d-body/sam_3d_body/build_models.py')
     return dict(**runtime,version=VERSION,stage=stage,inputs={name:file_stat(project/name) for name in files},

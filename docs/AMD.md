@@ -1,76 +1,155 @@
-# Experimental Windows AMD ExMR
+# Windows AMD setup and validation
 
-## Verified scope — 2026-12-03
+## Install
 
-Radeon RX 7600 / 8 GB VRAM, Ryzen 5 5500 / 16 GB RAM, Windows 10 Home 19045.
-Python 3.12.13, torch 2.15.0+rocm10.2.0, torchvision 0.29.2+rocm10.2.0,
-HIP 7.17.26434. No OS or GPU driver change was needed on this machine.
-Windows 10 is experimental; these local results are not broader OS certification.
+Extract the repository to a writable folder on a local drive, then double-click
+**Setup_AMD.cmd**. A short path is preferable; paths containing spaces are
+included in the clean-folder test. Do not use the upstream install.cmd or
+update.cmd for AMD. Close this installation's GUI before rerunning setup.
 
-CLI and GUI ExMR reconstruction passed on a 30-frame static-camera sample.
-GUI playback and diagnostics passed. Original and corrected FBX files were
-reimported in Blender 4.5: 65 bones, 30 finite, changing animated frames.
-30 targeted AMD loading/GUI/contact tests passed after enabling correction.
-This verifies functionality, not mocap accuracy or long-video reliability.
+The AMD setup downloads and verifies a private Python 3.12.13 through pinned
+uv, builds `.venv-amd`, installs the reviewed package set from
+`installer/amd-runtime-lock.json`, adds FFmpeg/ffprobe and the checked-in Python
+3.12 CPU correction module, then runs GPU math, torchvision NMS and application
+import checks. It does not change system Python, drivers or CUDA profiles.
+Package URLs, sizes and SHA-256 values are pinned; interrupted downloads can
+resume and completed files are rechecked on retry. Setup must finish with a
+successful verification before it writes `.setup/amd/installed.json`.
 
-## Using an installed copy
+Allow at least 25 GiB free for setup and additional space for model downloads,
+video projects and caches (60 GiB free is a useful starting allowance). Windows
+x64, an AVX-capable CPU, OpenGL 4.3 graphics, a compatible AMD driver and the
+Microsoft Visual C++ x64 Redistributable are prerequisites. If the latter is
+missing, setup directs you to Microsoft's installer. No compiler is needed.
+Windows 11 is the intended platform; the tested Windows 10 configuration is
+experimental. Install current drivers from AMD if the GPU check fails; the
+setup never installs drivers automatically.
 
-Double-click the RGB MoCap AMD desktop shortcut, or RGBMoCapAMD-GUI.cmd.
-Use File > Open Video, Reconstruct 3D, then File > Export. ExMR and Low Memory
-are selected by the AMD profile. Resource Safety remains enabled; close unused
-memory-heavy applications before inference. Startup failures appear in a dialog
-and cache/amd-gui.log. Moving-camera support has not been tested.
+Double-click the **RGB MoCap AMD** desktop shortcut after setup. If that shortcut
+already belongs to another installation, it is preserved and the new shortcut
+is placed in the new app folder. RGBMoCapAMD-GUI.cmd also launches the editor.
+`Setup_AMD.cmd --no-shortcut` is available for unattended verification.
 
-Correction is enabled when `.runtime/native` contains a module matching the
-running Python ABI. Without it, correction controls are disabled. The upstream
-cp310 binary cannot be loaded by this Python 3.12 runtime. Correction runs on
-CPU and does not require NVIDIA CUDA.
+## GPU profiles
 
-## Developer setup (not yet clean-install tested)
+| GPU family | Package architecture | Validation |
+| --- | --- | --- |
+| RX 7600 / 7600 XT | gfx1102 | RX 7600 tested; XT untested |
+| RX 7700 XT / 7800 XT | gfx1101 | Candidate profile; hardware untested |
+| RX 7900 XT / XTX / GRE | gfx1100 | Candidate profile; hardware untested |
+| RX 9060 XT | gfx1200 | Candidate profile; hardware untested |
+| RX 9070 / XT / GRE | gfx1201 | Candidate profile; hardware untested |
 
-This repository publishes source changes and the observed dependency snapshot,
-not model weights, a runtime bundle, or a finished AMD installer. Do not run
-upstream install.cmd/update.cmd expecting AMD setup: they maintain CUDA profiles.
+Profiles use AMD's versioned Windows packages from
+https://stable.repo.amd.com/rocm/whl-next/ . Package availability is not proof
+that ExMR works on every listed card. Setup refuses unmatched mobile, older
+and integrated GPUs and ambiguous mixed-architecture configurations instead of
+installing CUDA or silently falling back to CPU. GPU verification must pass on
+the actual card. The runtime package set is torch 2.15.0+rocm10.2.0,
+torchvision 0.29.2+rocm10.2.0 and ROCm packages 10.2.0.
 
-1. Install 64-bit Python 3.12 and create `.venv-amd` in this checkout.
-2. Install compatible Windows AMD ROCm PyTorch/torchvision and GPU kernel
-   packages from AMD's index, https://stable.repo.amd.com/rocm/whl-next/ .
-   The tested RX 7600 uses gfx1102 (and the recorded gfx110x package).
-   `requirements/amd-windows-observed.txt` is the complete observed environment,
-   including AMD package versions and source wheel URLs. It is an evidence
-   snapshot, not a resolver-tested installation requirements file.
-3. Install compatible ExMR dependencies using the upstream runtime lock and
-   `requirements/amd-windows-dependencies.txt` (hash-pinned source wheels).
-   Keep AMD torch packages isolated from upstream CUDA installation routines.
-   The tested combination uses OmegaConf 2.3.1. Upstream pyrender declares
-   PyOpenGL 3.1.0 while the tested runtime has 3.1.10; this known metadata
-   conflict remains despite successful import and GUI rendering tests.
-4. Obtain required ExMR, Sapiens, SAM 3D Body, HaMeR and detection weights,
-   plus registered SMPL-X and MANO files. Follow [ExMR model documentation](models/EXMR.md)
-   and the model import/check commands in [CLI documentation](CLI.md).
-   Existing importers validate pinned hashes where provided. Weights and user
-   license acceptance are deliberately not distributed by this fork.
-5. For correction, install Visual Studio C++ build tools and CMake. In an x64
-   Visual Studio developer terminal, run:
+## Obtain model files
 
-   ```bat
-   .venv-amd\Scripts\python.exe tools\build_amd_correction.py
-   ```
+Open **Model Manager** with **ExMR** selected. **Download All** fetches missing
+public assets for that workflow, including ExMR, Sapiens and HaMeR. Downloads
+are checked by the existing importers and hash pins. Optional person-discovery
+weights may also appear; they are not necessary for the single-person test.
 
-   This builds the included Kimodo CPU source for the active Python ABI and
-   places it in `.runtime/native`. CMake downloads its pinned build dependencies.
-6. Run `RGBMoCapAMD.cmd check --model exmr --json`, then launch the AMD GUI.
-   `check` includes optional person-discovery assets; reconstruct `--dry-run`
-   reports requirements for a specific workflow. A successful GPU check alone
-   does not verify end-to-end reconstruction on another machine.
+Three manual sources remain. The Model Manager rows contain download links
+and **Import** actions:
 
-## Implementation
+- **SMPL-X Neutral:** register at https://smpl-x.is.tue.mpg.de/ and obtain
+  `models_smplx_v1_1.zip`. Extract it and import
+  `models/smplx/SMPLX_NEUTRAL.npz`. Select the NPZ, not the ZIP or PKL variant.
+- **MANO Right:** register at https://mano.is.tue.mpg.de/ and obtain
+  `mano_v1_2.zip`. Extract it and import `mano_v1_2/models/MANO_RIGHT.pkl`.
+- **SAM 3D Body:** request access to
+  https://huggingface.co/facebook/sam-3d-body-dinov3 . Download and import
+  `model.ckpt`, `model_config.yaml` and `assets/mhr_model.pt` into their
+  corresponding rows. Already-owned compatible files can also be imported;
+  the importer rejects mismatched pinned files.
 
-`RGB_MOCAP_BACKEND=rocm` selects the opt-in profile. The GUI verifies Torch in
-an isolated child so the editor does not retain inference memory. Unsupported
-worker stages fail explicitly. The standard CUDA code paths are preserved.
-Sapiens uses meta initialization and strict per-tensor GPU checkpoint loading;
-SAM and HaMeR initialize on GPU to reduce host RAM peaks. Runtime and modified
-loader hashes enter ExMR cache identities.
+Each user must obtain access and accept the model providers' terms themselves.
+This repository does not bundle registered models, credentials or checkpoints.
+An installed runtime is not yet a ready-to-reconstruct model installation.
 
-See [current project state](team/state.md) for milestones and remaining work.
+When required rows are Ready, open a short video with one clearly visible
+person. Use Static Camera and the selected Low Memory mode. Keep Resource
+Safety enabled and close unused memory-heavy apps. Reconstruct, preview, then
+export FBX. Contact correction is available without a compiler.
+
+## Troubleshooting and updates
+
+- Failed download: rerun Setup_AMD.cmd. Verified files are reused; interrupted
+  package downloads resume when supported. Do not delete models or projects.
+- GPU check failure: inspect `.setup/amd/setup.log` and the error on screen.
+  Confirm a matching GPU/driver. Only RX 7600 has end-to-end testing here.
+- Startup failure: see `cache/amd-gui.log`; the AMD launcher also shows a dialog.
+- Low RAM: close unused applications; leave Resource Safety enabled. Setup
+  verification does not prove a long capture will fit in memory.
+- Runtime files blocked by Windows application controls: use the upstream
+  [installation troubleshooting guide](USER_GUIDE.md#installation-verification-and-repair).
+  This setup does not disable OS security features.
+- Update source with a normal Git fast-forward pull after preserving local
+  changes, then rerun Setup_AMD.cmd. The upstream update.cmd is CUDA-specific.
+  ZIP users can install a new extracted copy and import their existing model
+  files. Keep projects and models backed up; do not overwrite user data.
+
+The reviewed package combination retains one known metadata conflict:
+pyrender 0.1.45 requests PyOpenGL 3.1.0, while the verified GUI uses 3.1.10.
+Packages are installed without dependency re-resolution from the exact lock;
+imports and rendering are tested separately. The observed requirements snapshot
+is historical evidence, not the installer input.
+
+## Validation — 2026-12-03
+
+RX 7600 / 8 GB VRAM, Ryzen 5 5500 / 16 GB RAM, Windows 10 Home 19045.
+Existing installation: real 30-frame static-camera CLI and GUI reconstruction,
+playback, correction, and FBX export/reimport passed. Blender 4.5 found 65 bones
+and 30 finite, changing animated frames. This validates operation, not motion
+accuracy, other GPUs or long-video reliability.
+
+Clean-folder runtime test: a fresh source checkout in a path containing a space,
+with no copied Python environment, independently downloaded Python and all 106
+pinned packages. Setup passed FP32/FP16 matrix multiplication and convolution,
+attention, GPU NMS, correction import, FFmpeg and GUI/ExMR imports. Cached retry
+passed, including a profiler check that the experimental flash-attention kernel
+actually executed. The existing desktop shortcut remained byte-identical;
+the new installation received its own app-folder shortcut.
+
+Existing licensed model files were imported into that independent runtime.
+It reconstructed a fresh 448-frame / 14.93-second static-camera project in
+324.096 seconds, including correction and preview preparation. Clean-runtime
+GUI playback and corrected FBX export/reimport passed; the final project was
+also opened and exported from the main installation. Blender 4.5 verified 65
+bones and all 448 animated frames finite. The CPU correction module was rebuilt
+independently in the clean folder and passed 15 body-contact tests. The final
+targeted suite passed 53 tests, including AMD/CUDA queue routing.
+
+This uses the existing host driver and OS prerequisites, not a clean Windows
+installation. See [performance measurements](AMD_PERFORMANCE.md) for batch,
+precision, other-stage comparisons and numerical differences.
+
+## Implementation and native rebuild
+
+`RGB_MOCAP_BACKEND=rocm` selects the opt-in profile. The GUI checks Torch in a
+child process so it does not retain inference memory. Unsupported worker stages
+fail explicitly. Sapiens uses strict per-tensor GPU checkpoint loading; SAM and
+HaMeR initialize on GPU to reduce host RAM peaks. Modified loader/runtime hashes
+enter ExMR cache identities. On the tested gfx1102 runtime, scoped experimental
+attention accelerates Sapiens and SAM while preserving their existing precision
+and batches (4 and 8 respectively). AMD ExMR phases run in separate processes
+to avoid a measured SAM slowdown after Sapiens in a shared worker. HaMeR and
+motion precision are unchanged. Standard CUDA profiles are preserved.
+
+Restart the editor after updating so its queue uses the new routing. Existing
+projects remain available; changed processing identities may require rebuilding
+cached stages when explicitly reconstructing again.
+
+Correction is a CPU module built from the included modified Kimodo source.
+Its ABI, hash, compiler and notices are under `prebuilt/motion-correction-amd/`.
+To rebuild, use `.venv-amd\Scripts\python.exe tools\build_amd_correction.py`
+in an x64 Visual Studio developer terminal with CMake and Git installed.
+No NVIDIA GPU or CUDA toolkit is needed for this module.
+
+See [project state](team/state.md) for milestones and remaining work.

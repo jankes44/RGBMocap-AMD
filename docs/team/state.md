@@ -16,8 +16,8 @@ Runtime: CPython 3.12.13, torch 2.15.0+rocm10.2.0, torchvision
   with zero video/3D frame difference and no bone/mesh render errors.
 - CPU contact correction rebuilt with MSVC for Python 3.12; correction and
   corrected FBX export passed. GUI controls now enable with a matching module.
-- Latest targeted test run: 30 passed, no skips (AMD loading/GUI, body contacts,
-  contact timeline, retargeting empty contacts).
+- Latest targeted test run: 53 passed, including attention policy, AMD/CUDA
+  queue routing, installer boundaries, GUI/loading and contact regression tests.
 - Installation relocated to a dedicated D: ToolsAndAI/ RGBMocap-AMD folder,
   with app-local Python and environment. Desktop shortcut updated.
 
@@ -28,7 +28,69 @@ Raw machine receipts remain local under evidence/ and are excluded from Git.
 ## Remaining limits
 
 Only the installed ExMR/static-camera workflow is verified. Other models,
-long clips, moving cameras, motion-quality assessment, additional GPUs and a
-fresh-machine installer are unverified. No universal AMD or production-release
-claim is justified. Runtime packages, models and native build output stay local.
+clips beyond 15 seconds, moving cameras, motion-quality assessment, additional
+GPUs and a fresh Windows installation are unverified. No universal AMD or production-release
+claim is justified. Runtime packages and models stay local; the verified cp312 CPU correction
+module is the explicitly versioned native binary exception.
 The original adjacent RGBMocap installation is separate and unchanged.
+
+2026-12-03 archive consolidation: remaining workspace exports, trial files and
+verification records moved into local-workspace/ (locally Git-excluded).
+All migration-inventory items exist at the destination. The old C: workspace
+contains only the redundant work/RGBMocap installation; deletion was blocked
+by tool policy and is left to the user. D: Python base and RX 7600 GPU check
+passed after moving the archive. Historical trial scripts retain old paths.
+
+
+## AMD installer milestone - verified (2026-12-03)
+
+Implemented Setup_AMD.cmd, isolated uv/Python bootstrap, hash-pinned package
+lock, five desktop GPU candidate profiles, packaged cp312 correction, FFmpeg,
+GPU/import verification, retry support and non-overwriting shortcut creation.
+RX 7600 is still the only hardware-tested profile. Registered weights remain
+manual Model Manager imports; runtime readiness is recorded separately.
+
+Fresh source checkout under work/clean install (path contains a space) used
+new Python and 106 independently downloaded pinned packages. Runtime GPU math,
+NMS, correction import, video tools and GUI/ExMR imports passed. Installer and
+AMD GUI/loading unit tests: 22 passed. Logs and receipts stay local in work/.
+
+Clean runtime subsequently reconstructed all 448 frames of the user's 14.93s
+clip, using imported existing licensed weights. Correction passed; clean GUI
+playback had zero video/3D frame difference and no bone/mesh render errors.
+FBX reimport in Blender 4.5 verified 65 bones and all 448 frames finite, with
+changing poses. Result: projects/AMD-optimized-15s. Receipts:
+work/optimized-playback.json and work/optimized-fbx-verification.json.
+Native correction independently rebuilt in the clean checkout; 15 body-contact
+unittests passed against that runtime. That binary is packaged with its hash.
+Cached installer retry passed, including actual flash-kernel execution. Desktop
+shortcut hash stayed unchanged; the clean copy received an app-folder shortcut.
+Distribution includes Setup_AMD.cmd, the pinned runtime lock and the verified
+CPU correction binary; see README.md for the supported installation route.
+
+## Full-run performance — verified (2026-12-03)
+
+User authorized complete workflow optimization, including other-stage attention.
+See ../AMD_PERFORMANCE.md for paired batch/precision timings and comparisons.
+Final policy: Sapiens FP16/batch 4 and SAM BF16/batch 8 with scoped experimental
+attention, only on the tested gfx1102/torch combination. HaMeR and motion retain
+existing settings; measured gains from changing them were negligible.
+
+Two joined-worker attempts reproduced severe SAM slowdown after Sapiens. AMD
+queues now isolate phases; CUDA connected queues and per-phase actor batching
+are preserved. The driver-level cause is not established. 53 targeted tests pass.
+
+Fresh independent-runtime run: projects/AMD-optimized-final, 448 frames / 14.933s,
+324.096s end to end including correction and preview preparation, no cached
+project stages. Evidence: work/optimized-final-run.json and .log. Sapiens/SAM/
+HaMeR loops were about 70/103/25s. Final GUI playback had zero video/3D frame
+difference and no rendering errors (work/final-playback.json). Corrected FBX
+reimport passed 65 bones and all 448 finite, changing frames
+(work/final-fbx-verification.json). The final GUI is reopened on this project.
+
+Cross-install preview identities required refreshing the main-installation
+preview before its final FBX export; do not treat test-copy caches as portable
+across different installed model paths. Earlier completed control project
+AMD-optimized-15s remains available; AMD-optimized-full-run is an interrupted
+benchmark. The original user project was preserved. No checkpoints, video,
+project artifacts or raw benchmark features are published.
