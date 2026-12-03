@@ -74,7 +74,7 @@ class HamerHandFeatures:
         self.cfg = cfg
         # Fast loading initializes on GPU, without the unused renderer. Low
         # Memory loads on CPU first to avoid a duplicate GPU checkpoint copy.
-        with torch.device("cpu" if low_memory else device):
+        with torch.device("cpu" if low_memory and not torch.version.hip else device):
             self.model = HAMER.load_from_checkpoint(
                 str(data_dir / "hamer_ckpts" / "checkpoints" / "hamer.ckpt"),
                 strict=False,

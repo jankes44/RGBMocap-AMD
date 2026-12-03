@@ -165,9 +165,15 @@ def main(argv=None):
                      or args.command == 'contacts' and args.action == 'list')
         mutates = not read_only and not getattr(args, 'dry_run', False)
         with app_lock(ROOT) if mutates else nullcontext():
-            verify(ROOT)
-            from .runtime_registry import activate
-            activate(ROOT, 'gui')
+            from . import amd_runtime
+            if amd_runtime.enabled():
+                if getattr(args, 'model', 'exmr') != 'exmr' or args.command not in {'check', 'models', 'reconstruct', 'project', 'export', 'correct', 'contacts'}:
+                    raise ValueError('The experimental AMD CLI currently supports only ExMR workflows.')
+                amd_runtime.verify(ROOT)
+            else:
+                verify(ROOT)
+                from .runtime_registry import activate
+                activate(ROOT, 'gui')
             from .runtime_limits import configure_preview_cpu
             configure_preview_cpu()
             if args.command == 'open':

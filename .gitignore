@@ -113,3 +113,6 @@ third_party/**/.git/
 
 # Local temporary shader/kernel caches
 /temp/
+
+# Private machine verification receipts
+/docs/team/evidence/

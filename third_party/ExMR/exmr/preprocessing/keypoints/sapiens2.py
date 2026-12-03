@@ -77,9 +77,13 @@ class Sapiens2Keypoints:
         # Build and load weights on the CPU to avoid holding the model and
         # checkpoint tensors together in VRAM. Move the loaded model to the
         # requested device below; inference precision remains unchanged.
-        with torch.device("cpu"):
-            model = MODELS.build(copy.deepcopy(MODEL_CFG))
-        model.load_state_dict(load_file(str(checkpoint), device="cpu"))
+        if low_memory and torch.version.hip:
+            from mocap.amd_loading import load_sapiens
+            model = load_sapiens(lambda: MODELS.build(copy.deepcopy(MODEL_CFG)), checkpoint, device)
+        else:
+            with torch.device("cpu"):
+                model = MODELS.build(copy.deepcopy(MODEL_CFG))
+            model.load_state_dict(load_file(str(checkpoint), device="cpu"))
         model.data_preprocessor = MODELS.build(copy.deepcopy(DATA_PREPROCESSOR_CFG))
         if low_memory:
             # Same final FP16 layers, without a temporary full FP32 GPU copy.

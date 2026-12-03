@@ -28,7 +28,8 @@ def load_sam_3d_body(checkpoint_path: str = "", device: str = "cuda", mhr_path: 
     # Initialze the model
     model = SAM3DBody(model_cfg)
 
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False,
+                            **({"mmap": True} if torch.version.hip else {}))
     if "state_dict" in checkpoint:
         state_dict = checkpoint["state_dict"]
     else:

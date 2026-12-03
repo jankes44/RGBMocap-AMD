@@ -691,6 +691,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.select_model()
         self._reset_starting_settings = False
         self.apply_default_settings()
+        from .amd_gui import apply as apply_amd_gui
+        apply_amd_gui(self, defaults=True)
         if video:
             self.load_video(video)
 
@@ -799,6 +801,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.flowhmr_background.setEnabled(not self.busy)
         self.exmr_background.setEnabled(not self.busy)
         self.analyze_button.setVisible(tool.key=='gvhmr')
+        from .amd_gui import apply as apply_amd_gui
+        apply_amd_gui(self)
         self.sync_correction_floor_preview()
         self.sync_mamma_controls()
         self.sync_prompthmr_controls()
@@ -1968,7 +1972,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         elif kind == "diagnostics":
             data = event["result"]
             self.log.append(json.dumps(data, ensure_ascii=False, indent=2))
-            self.hardware_summary = f"{data.get('gpu', 'GPU unavailable')} · RAM {data.get('ram_gib', '?')}GB · CUDA check {'Passed' if data.get('cuda_matmul_verified') else 'Unavailable'}"
+            self.hardware_summary = f"{data.get('gpu', 'GPU unavailable')} · RAM {data.get('ram_gib', '?')}GB · {data.get('gpu_backend', 'CUDA')} check {'Passed' if data.get('cuda_matmul_verified') else 'Unavailable'}"
             self.status.setText(self.hardware_summary)
         elif kind in {"failed", "blocked"}:
             self.failed = True

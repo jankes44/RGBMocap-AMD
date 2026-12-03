@@ -33,6 +33,9 @@ def profile_for(stage, args=()):
     return 'shared'
 
 def command(root,stage,args=(),*,frozen):
+    from . import amd_runtime
+    if amd_runtime.enabled():
+        return amd_runtime.command(root, stage, args)
     root=Path(root);key=profile_for(stage,args);spec=PROFILES[key]
     if frozen or os.environ.get('RGB_MOCAP_MANAGED') == '1':
         base=PROFILES[spec['base']] if spec['base'] else spec

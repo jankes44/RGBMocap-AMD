@@ -102,7 +102,7 @@ class SamBodyFeatures:
         checkpoint_dir = Path(checkpoint_dir)
         # Fast loading initializes on GPU; Low Memory accepts slower CPU
         # initialization to avoid holding temporary checkpoint/model copies in VRAM.
-        load_device = "cpu" if low_memory else device
+        load_device = device if torch.version.hip else ("cpu" if low_memory else device)
         with _quiet_model_loading(), torch.device(load_device):
             model, model_cfg = sam_3d_body.load_sam_3d_body(
                 str(checkpoint_dir / "model.ckpt"),

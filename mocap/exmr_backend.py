@@ -134,7 +134,16 @@ def identity(project,stage):
            'exmr_features':['input.mp4','tracking.npz','exmr_keypoints.pt'],
            'exmr':['tracking.npz','exmr_keypoints.pt','exmr_body_features.pt','exmr_hand_features.pt']}[stage]
     root=scene_root(project);root_state=json.loads((root/'project.json').read_text(encoding='utf-8'))
-    return dict(version=VERSION,stage=stage,inputs={name:file_stat(project/name) for name in files},
+    runtime = {}
+    from .amd_runtime import enabled
+    if enabled():
+        import torch
+        runtime['amd_runtime'] = dict(torch=str(torch.__version__), hip=torch.version.hip,
+                                     device=torch.cuda.get_device_name(0),
+                                     loader=sha256(ROOT/'mocap/amd_loading.py'))
+        if stage == 'exmr_features':
+            runtime['amd_runtime']['sam_loader'] = sha256(UPSTREAM/'ExMR/third_party/sam-3d-body/sam_3d_body/build_models.py')
+    return dict(**runtime,version=VERSION,stage=stage,inputs={name:file_stat(project/name) for name in files},
         memory_policy={name:sha256(ROOT/'mocap'/name) for name in ('memory_mode.py','gpu_offload.py','model_session.py','batch_prefetch.py')},
         root_input=file_stat(root/'input.mp4'),take=state.get('person_frames'),frames=state['frames'],fps=state['fps'],
         options=saved(root,root_state) if stage=='exmr' else {'pose':'Sapiens2-1B 448x336'},

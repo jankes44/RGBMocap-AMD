@@ -13,6 +13,9 @@ COMPAT = ROOT / "native_compat"
 
 
 def worker_command(stage: str, *args: str) -> list[str]:
+    from . import amd_runtime
+    if amd_runtime.enabled():
+        return amd_runtime.command(ROOT, stage, args)
     if stage == 'face_track':
         from .face_runtime import command as face_command
         return face_command(args)

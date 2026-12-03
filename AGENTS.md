@@ -1,5 +1,11 @@
 # Agent guide for RGB MoCap
 
+## Local AMD adaptation knowledge base
+
+Before local AMD adaptation work, read `docs/team/INDEX.md` and `docs/team/state.md`.
+Update the state and decisions after meaningful tests; distinguish proposed,
+implemented and verified behavior. Preserve the upstream CUDA runtime profiles.
+
 Read [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md) before operating or changing this project. It covers installation, model selection, GUI workflows, retargeting, projects, resources, data protection and the main code paths. Consult the linked user and developer guides for detail.
 
 For model-specific files, defaults and workflow, use [docs/models/README.md](docs/models/README.md).

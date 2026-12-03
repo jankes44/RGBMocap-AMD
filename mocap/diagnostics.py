@@ -10,6 +10,8 @@ def collect() -> dict:
     try:
         import torch
         result["torch"] = torch.__version__
+        result["gpu_backend"] = "AMD ROCm" if torch.version.hip else "CUDA"
+        result["hip_runtime"] = torch.version.hip
         result["cuda_runtime"] = torch.version.cuda
         result["cuda"] = torch.cuda.is_available()
         if result["cuda"]:
