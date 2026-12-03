@@ -3,11 +3,11 @@ import os
 import sys
 from pathlib import Path
 
-SUPPORTED_MODELS = ('exmr', 'gvhmr')
+SUPPORTED_MODELS = ('exmr', 'gvhmr', 'gvhmr_fp32', 'instanthmr')
 
 
 def model_available(key):
-    return not enabled() or key in SUPPORTED_MODELS
+    return key in SUPPORTED_MODELS if enabled() else key not in ('gvhmr_fp32','instanthmr')
 
 
 def default_refinements(key='gvhmr'):
@@ -34,7 +34,7 @@ def verify(root):
 
 
 def command(root, stage, args):
-    allowed = {'diagnose', 'save_project', 'download', 'import_model', 'prepare', 'track', 'people', 'person', 'rig', 'mesh', 'export',
+    allowed = {'instant_reconstruct', 'instant_correct', 'diagnose', 'save_project', 'download', 'import_model', 'prepare', 'track', 'people', 'person', 'rig', 'mesh', 'export',
                'correct', 'save_fbx', 'copy_bvh', 'save_blend', 'save_blend_scene',
                'camera_background', 'camera_reference', 'exmr_preprocess',
                'exmr_features', 'exmr', 'exmr_batch', 'features', 'gvhmr', 'gvhmr_batch'}

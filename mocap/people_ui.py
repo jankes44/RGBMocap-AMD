@@ -458,8 +458,9 @@ class PeopleWorkspace:
         state = load_people(root)
         if state is None:
             self.reset_people()
-            if manifest.get('pipeline',{}).get('model')=='gemx':
-                from .gemx_result import current
+            if manifest.get('pipeline',{}).get('model') in ('gemx','instanthmr'):
+                from .native_result import module
+                current=module(project).current
                 if current(project,manifest):
                     from .single_actor import preferences
                     self._single_actor=preferences(project)

@@ -119,6 +119,9 @@ class SourceExportDialog(QDialog):
         self.initial_camera_scale = self.translation_scale.value()
         self.kept_choices=restore(self.remembered_controls(),CHOICES)
         for signal in (self.format.currentIndexChanged,self.fbx_profile.currentIndexChanged,self.fbx_rest_pose.currentIndexChanged,self.blend_layout.currentIndexChanged,self.whole_scene.toggled,self.animate_camera.toggled):signal.connect(self.update_format)
+        if self.model=='instanthmr':
+            self.format.clear();self.format.addItem('FBX (.fbx)','fbx')
+            self.fbx_profile.clear();self.fbx_profile.addItem('Native MHR / Blender','generic')
         self.update_format()
     def update_format(self):
         fmt=self.format.currentData();blend=fmt=='blend';whole=blend and self.model=='mamma' and self.whole_scene.isChecked()
@@ -152,6 +155,11 @@ class SourceExportDialog(QDialog):
         if mannequin:
             self.note.setText('Exports animation for SK_Mannequin. Include the mesh to import into a project without that skeleton.')
             self.layout().activate()
+            return
+        if self.model=='instanthmr':
+            self.symmetric_rest.setChecked(False);self.symmetric_rest.hide()
+            self.fbx_rest_pose.hide();self.fbx_rest_label.hide()
+            self.note.setText('Exports the selected original or corrected native MHR127 skeleton at 30 fps. Bone positions and rotations are preserved. No mesh is embedded.')
             return
         if self.model=='gemx':
             self.symmetric_rest.hide();self.symmetric_rest.setEnabled(False)
@@ -239,7 +247,7 @@ class SourceExportDialog(QDialog):
                             prepend_tpose=False,
                             place_at_origin=False, symmetric_rest=False)
             value['fbx_compatibility'] = self.fbx_compatibility.isChecked()
-            value['fbx_rest_pose'] = self.fbx_rest_pose.currentData()
+            value['fbx_rest_pose'] = None if self.model=='instanthmr' else self.fbx_rest_pose.currentData()
         value.update(place_at_origin=self.place_at_origin.isChecked() and fmt in ('fbx','bvh'),symmetric_rest=self.model!='gemx' and self.symmetric_rest.isChecked() and fmt in ('fbx','bvh'))
         if fmt=='blend':value.update(blend_layout=self.blend_layout.currentData(),animate_camera=self.animate_camera.isChecked(),background_refine=self.background_refine.isChecked() and self.animate_camera.isChecked() and self.model in ('flowhmr','exmr'),camera_translation_scale=self.translation_scale.value())
         return value

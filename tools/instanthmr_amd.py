@@ -6,7 +6,7 @@ See docs/INSTANTHMR_AMD_TRIAL.md for setup and tested limitations.
 import sys,json,time,base64
 from pathlib import Path
 import numpy as np,cv2,onnxruntime as ort
-root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'work/InstantHMR-source'))
+root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'third_party/InstantHMR'))
 from instanthmr import InstantHMR
 class AMDInstantHMR(InstantHMR):
  def __init__(self,path,device='dml',pose_filter=None,profile=False):

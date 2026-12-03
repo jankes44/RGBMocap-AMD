@@ -38,6 +38,8 @@ DESCRIPTIONS = {
 }
 
 
+PROJECT_URLS.update(gvhmr_fp32=PROJECT_URLS['gvhmr'], instanthmr='https://github.com/Naturalpad-studio/InstantHMR')
+DESCRIPTIONS.update(gvhmr_fp32='AMD GVHMR with FP32 features. Slower reference precision; body motion and contact correction.', instanthmr='AMD DirectML single-person fixed-camera inference. Native MHR127 rig, articulated hands, contact correction and native FBX export. Shape is stabilized across the clip. Camera placement is approximate; faster inference can produce noisier motion.')
 DESCRIPTIONS['flowhmr'] += (' Optional HaMeR Finger Refinement aims to improve finger tracking accuracy and defaults off. It uses ExMR hand crops and Gaussian rotation smoothing, not ExMR learned HandMR inference. Only fingers are replaced; invalid crops retain FlowHMR hands. Slower and may still jitter. Enabling it also enables Fast SAM and 4-Frame Hand Sampling; HaMeR itself uses every frame. Shared HaMeR/MANO files are prepared in Model Manager, and the existing ExMR runtime runs this pass. Reconstruct 3D after changing it.')
 
 

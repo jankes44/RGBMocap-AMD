@@ -104,7 +104,7 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
     if stage in ('gvhmr','features'):
         import torch
         from .amd_gvhmr import precision
-        identity['feature_precision'] = precision(torch)
+        identity['feature_precision'] = precision(torch, project)
         identity['runtime']=[str(torch.__version__),torch.version.cuda,torch.backends.cudnn.version(),
                              torch.cuda.get_device_name() if torch.cuda.is_available() else 'no_cuda',
                              os.environ.get('RGB_MOCAP_WORKER_THREADS'),os.environ.get('RGB_MOCAP_COMPUTE_MODE')]

@@ -458,7 +458,7 @@ def build_workspace(w):
     from .amd_runtime import model_available
     for tool in MOTION_TOOLS.values():
         if model_available(tool.key):
-            w.model_choice.addItem(tool.label, tool.key)
+            w.model_choice.addItem('GVHMR FP16' if tool.key=='gvhmr' and __import__('os').environ.get('RGB_MOCAP_BACKEND')=='rocm' else tool.label, tool.key)
     from .local_choices import start_model
     w.model_choice.setCurrentIndex(w.model_choice.findData(start_model()))
     w.model_choice.setItemData(w.model_choice.findData('gvhmr'), tooltip_text('GVHMR: body tracking with optional hand and foot refinement. Sometimes better for unusual poses such as backflips in our subjective tests.'), Qt.ToolTipRole)

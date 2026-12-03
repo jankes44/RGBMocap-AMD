@@ -199,7 +199,7 @@ def ground_target(support_height,support,floor,fps):
     return target
 
 
-def prepare_contacts(probes, probabilities, fps, floor=None, preset='normal', contact_ranges=None,mode='flat'):
+def prepare_contacts(probes, probabilities, fps, floor=None, preset='normal', contact_ranges=None,mode='flat', *, image_evidence=None):
     """Resolve contact phases and grounded sole anchors once, before windowing.
 
 Static confidence is not ground truth. Reject raised/moving feet, preserve
@@ -225,6 +225,15 @@ airborne intervals, and split anchors when the source intentionally travels.
         speed[0]=speed[1];vertical[0]=vertical[1]
     confidence=probabilities.reshape(n,2,2).max(2)
     geometry=(speed<.7)&(vertical<.8)&((height-height.min(1,keepdims=True))<.12)
+    if image_evidence is not None:
+        evidence=np.asarray(image_evidence)
+        if evidence.shape!=(n,2) or not np.all(np.isnan(evidence)|(evidence==0)|(evidence==1)):
+            raise ValueError('Invalid image contact evidence')
+        # Optional fixed-camera evidence replaces only the unreliable 3D
+        # horizontal speed test. Height, vertical motion and flight still gate
+        # contacts; explicit user edits retain their later precedence.
+        supported=(vertical<.8)&((height-height.min(1,keepdims=True))<.12)
+        geometry=np.where(np.isfinite(evidence),supported&(evidence==1),geometry)
     active=(confidence>config['confidence'])&geometry
     if config['gap']:
         # Extend only seeded stances, close to the floor and moving slowly.
@@ -300,7 +309,7 @@ airborne intervals, and split anchors when the source intentionally travels.
     return active,anchors,offsets,shift,floor,segments
 
 
-def correct_arrays(rest, root, quat, probes, probabilities, fps=30., floor=None, core=CORE, output=None, emit=lambda *a,**k:None, preset='normal',contact_ranges=None,pelvis_offset=0.,mode='flat',foot_enabled=True,body=None):
+def correct_arrays(rest, root, quat, probes, probabilities, fps=30., floor=None, core=CORE, output=None, emit=lambda *a,**k:None, preset='normal',contact_ranges=None,pelvis_offset=0.,mode='flat',foot_enabled=True,body=None,image_evidence=None):
     from .correction_settings import correction_options
     pelvis_offset=correction_options({'pelvis_offset':pelvis_offset})['pelvis_offset']
     n=len(root)
@@ -312,13 +321,13 @@ def correct_arrays(rest, root, quat, probes, probabilities, fps=30., floor=None,
     if any(np.linalg.norm(rest[b]-rest[a])<1e-6 for a,b in ((1,4),(4,7),(2,5),(5,8))):
         raise ValueError('Leg bone lengths must be nonzero')
     from .foot_contacts import segment_ranges
-    plan=prepare_contacts(probes,probabilities,fps,floor,preset,mode=mode)
+    plan=prepare_contacts(probes,probabilities,fps,floor,preset,mode=mode,image_evidence=image_evidence)
     automatic_ranges=segment_ranges(plan[5]) if foot_enabled else [[],[]]
     if not foot_enabled:contact_ranges=[[],[]]
     manual_feet=[track is not None for track in contact_ranges] if contact_ranges is not None else [False,False]
     if any(manual_feet):
         del plan
-        plan=prepare_contacts(probes,probabilities,fps,floor,preset,contact_ranges,mode)
+        plan=prepare_contacts(probes,probabilities,fps,floor,preset,contact_ranges,mode,image_evidence=image_evidence)
     active,anchors,sole_points,shift,floor,segments=plan
     if body is not None:
         # Knee / shin / buttock supports ground the WHOLE body (root

@@ -70,10 +70,11 @@ def test_amd_model_filter_and_defaults(monkeypatch):
     from mocap.amd_runtime import model_available, default_refinements
     from mocap.motion_tools import MOTION_TOOLS
     monkeypatch.setenv('RGB_MOCAP_BACKEND', 'rocm')
-    assert {key for key in MOTION_TOOLS if model_available(key)} == {'exmr', 'gvhmr'}
+    assert {key for key in MOTION_TOOLS if model_available(key)} == {'exmr', 'gvhmr', 'gvhmr_fp32', 'instanthmr'}
     assert default_refinements() == (False, False, True, False)
     monkeypatch.delenv('RGB_MOCAP_BACKEND')
-    assert all(model_available(key) for key in MOTION_TOOLS)
+    assert all(model_available(key) for key in MOTION_TOOLS if key not in ('gvhmr_fp32','instanthmr'))
+    assert not model_available('instanthmr')
     assert default_refinements() == (True, True, True, True)
 
 
@@ -89,7 +90,7 @@ def test_real_amd_window_switches_without_optional_refinements(monkeypatch, tmp_
         'default_settings': {'gvhmr_options': dict(htd=True, footmr=True, handflow=True)}}))
     w = MainWindow()
     try:
-        assert {w.model_choice.itemData(i) for i in range(w.model_choice.count())} == {'exmr', 'gvhmr'}
+        assert {w.model_choice.itemData(i) for i in range(w.model_choice.count())} == {'exmr', 'gvhmr', 'gvhmr_fp32', 'instanthmr'}
         assert w.model_choice.currentData() == 'exmr'
         root = project_workspace.create(tmp_path/'comparison', None,
             dict(path=str(tmp_path/'missing.mp4'), duration=1, fps=30, frames=30), 'exmr')
@@ -100,6 +101,13 @@ def test_real_amd_window_switches_without_optional_refinements(monkeypatch, tmp_
         assert not any(c.isChecked() or c.isEnabled() for c in (w.htd_refine,w.footmr_refine,w.handflow_refine))
         w.model_choice.setCurrentIndex(w.model_choice.findData('exmr'))
         assert w.selected_result() == 'corrected_initial'
+        for key in ('gvhmr_fp32','instanthmr','gvhmr','exmr'):
+            w.model_choice.setCurrentIndex(w.model_choice.findData(key))
+            assert w.model_choice.currentData()==key
+            assert w.selected_result()=='corrected_initial'
+            assert w.run_button.isEnabled()
+        assert w.model_choice.itemText(w.model_choice.findData('gvhmr'))=='GVHMR FP16'
+        assert 'not available on AMD' in w.htd_refine.text()
         w._reset_starting_settings = True
         w.apply_default_settings()
         assert w._tool_refinement['gvhmr'] == (False,False,True,False)

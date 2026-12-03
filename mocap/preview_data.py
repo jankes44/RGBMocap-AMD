@@ -311,7 +311,7 @@ class PreviewDataLoader(QThread):
                     if cancelled():raise LoadCancelled()
                     self.ready.emit(generation, result)
                     continue
-                from .gemx_result import is_project, open_preview
+                from .native_result import is_project, open_preview
                 if is_project(project):
                     open_preview(result, cancelled)
                     if cancelled():raise LoadCancelled()

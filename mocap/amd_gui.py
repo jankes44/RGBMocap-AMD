@@ -8,9 +8,11 @@ def apply(window, defaults=False):
         window.setWindowTitle('RGB MoCap | AMD Motion Workspace')
         window.compute_mode.setCurrentIndex(window.compute_mode.findData('low_memory'))
         window.exmr_camera.setCurrentIndex(window.exmr_camera.findData(True))
-    window.model_choice.setToolTip('AMD workflows: ExMR and GVHMR body motion. Other workflows are not adapted yet.')
+    window.model_choice.setToolTip('AMD workflows: ExMR, GVHMR FP16, GVHMR FP32 and InstantHMR.')
     for control in (window.htd_refine, window.footmr_refine, window.handflow_refine):
         control.setEnabled(False)
+        if 'not available on AMD' not in control.text():
+            control.setText(control.text()+' (not available on AMD)')
         control.setToolTip('This optional GVHMR refinement is not adapted to AMD yet.')
     from .amd_runtime import correction_binary
     from .paths import ROOT

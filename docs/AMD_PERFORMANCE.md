@@ -166,7 +166,36 @@ InstantHMR medium-fit1 DirectML: **42.543s**, with a second fresh tracking/run
 through the retained developer tool completing in **41.201s**. Prediction calls
 totaled 7.409/7.455s; tracking took 31.848/30.466s. These timings include decode,
 model load and native MHR output saving, but **exclude correction, preview and
-FBX**. This is not yet a normal GUI/export workflow. The native output is
+FBX**. This historical standalone measurement predates GUI integration. Its native output is
 camera-relative and exhibits substantially greater motion roughness on this
 clip. See [trial details](INSTANTHMR_AMD_TRIAL.md) for quality limits, pins and
-remaining integration work. No ground-truth accuracy claim is made.
+integration details. No ground-truth accuracy claim is made.
+
+## Final InstantHMR GUI workflow — 2026-12-03
+
+Medium-fit2, fixed identity, symmetric 9-frame pose/root smoothing and Strong
+contact correction: **85.917s (1m26s)** through the real GUI job path on the
+same 448-frame clip. Includes fresh tracking, DirectML inference, native MHR
+bones/mesh, correction and preview loading; excludes setup/downloads and FBX.
+This is a single desktop measurement, not a latency guarantee.
+
+Four-way GUI switching and export availability passed for ExMR, GVHMR FP16,
+GVHMR FP32 and InstantHMR. Apply Correction passed as a separate GUI action.
+Native FBX reimport verified 127 bones and 448 frames with under 3 micrometres
+joint-position difference from the saved result.
+
+Filtering reduced the measured mean joint roughness from 10.11 to 3.15 mm
+(about 69%) on paired fit2 outputs. Strong contacts reduced detected-contact
+sole-speed p95 from Normal's 0.226 to 0.172 m/s. Residual pose bias and sliding
+remain; these are diagnostic proxies, not ground-truth accuracy scores.
+For this clip, prefer GVHMR FP16 when motion quality matters.
+
+Contact follow-up: image-space stance detection plus horizontal root stabilization
+addresses false releases caused by monocular 3D drift. Fresh GUI run:
+**78.402s (1m18s)** including correction and preview. Fixed standing-window ankle
+speed p95 fell from 1.82/1.53 to 0.084/0.067 m/s (left/right), including all frames
+in the window, not only detected contacts. Later image-observed steps release;
+out-of-frame feet fall back to the original geometric checks. Native FBX again
+passed 127 bones/448 frames, maximum joint-position error 2.883 micrometres.
+The timing difference from 85.917s is desktop run variation, not a claimed
+speed optimization of the contact change. See the InstantHMR guide for limits.

@@ -321,7 +321,7 @@ class CameraTools:
         for button,controls in self.edit_controls.values():
             button.setEnabled(can_edit and self.edit_project is None)
             controls.setVisible(self.edit_project is not None and view.camera_edit is not None)
-        native_soma=w.model_choice.currentData()=='gemx'
+        native_soma=w.model_choice.currentData() in ('gemx','instanthmr')
         w.mano_overlay.setVisible(w.model_choice.currentData()=='vidihand2' and not self.preview())
         self.scale.setVisible(bool(self.data and view.show_cameras and not self.preview() and any(c['displacement'] is not None for c in self.data['cameras'])))
         item=w.view_choice.model().item(w.view_choice.findText('Camera Preview'))

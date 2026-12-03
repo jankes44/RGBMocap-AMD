@@ -35,8 +35,10 @@ is placed in the new app folder. RGBMoCapAMD-GUI.cmd also launches the editor.
 The tested RX 7600 profile now uses FP16 for GVHMR's ViTPose/HMR2 feature
 forwards, with FP32 temporal motion. The 448-frame test fell from 4m44s to
 2m14s including correction/preview. See [measurements](AMD_PERFORMANCE.md).
-InstantHMR has a separate [DirectML experiment](INSTANTHMR_AMD_TRIAL.md);
-it is not yet offered in the normal model selector or AMD setup.
+InstantHMR has a separate [DirectML setup and GUI workflow](INSTANTHMR_AMD_TRIAL.md).
+Run **Setup_InstantHMR_AMD.cmd** after the base setup, with the editor closed
+and Git on PATH. It preserves the separate ROCm environment. The registered
+MHR geometry asset is required; the SAM feature checkpoint is not.
 
 | GPU family | Package architecture | Validation |
 | --- | --- | --- |
@@ -86,23 +88,32 @@ export FBX. Contact correction is available without a compiler.
 
 ## GVHMR body workflow
 
-The AMD **AI Motion Model** selector offers **ExMR** and **GVHMR**. Switching
+The AMD **AI Motion Model** selector offers **ExMR**, **GVHMR FP16**,
+**GVHMR FP32** and **InstantHMR**. Switching
 models keeps separate results inside the same project. Other workflows are
 hidden in the AMD selector and retained in source for future adaptation; the
 standard CUDA selector is unchanged.
 
-For GVHMR, rerun **Setup_AMD.cmd** after updating, then select **GVHMR** and use
+For GVHMR, rerun **Setup_AMD.cmd** after updating, select either GVHMR option and use
 **Model Manager > Download All**. Its body workflow requires GVHMR, HMR2 and
 ViTPose checkpoints, shared YOLO tracking and the registered **SMPL-X Neutral**
 file. It does not need SAM 3D Body, Sapiens, MANO or HaMeR. Setup obtains the
 small hash-pinned GVHMR inference support files separately from checkpoints.
 
-This AMD route uses a static camera and FP32 body inference. **HTD Refine**,
+This AMD route uses a static camera. FP16 uses mixed-precision ViTPose/HMR2
+features on the tested RX 7600 profile, keeping temporal inference and CPU
+decoding FP32. FP32 retains the original feature precision. Other untested
+hardware profiles retain FP32 even with the FP16 choice. **HTD Refine**,
 **FootMR** and **HandFlow** are disabled because those add-ons are not adapted.
 It estimates body motion without articulated finger tracking. **Motion
 Correction**, preview and export remain available. ExMR remains the option with
 hand-feature reconstruction. Do not interpret fewer stages as a guaranteed
 speed or quality improvement on every clip.
+
+The disabled checkboxes are optional add-ons: HTD performs temporal refinement,
+FootMR refines feet/ankles, and HandFlow estimates articulated fingers. Their
+labels say "not available on AMD". They are separate from Motion Correction,
+which remains available.
 
 ## Troubleshooting and updates
 

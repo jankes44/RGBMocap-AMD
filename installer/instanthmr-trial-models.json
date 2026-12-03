@@ -16,6 +16,11 @@
       "filename": "mhr-body.onnx",
       "sha256": "eca2224d724f91b9e4f4bd7c86f6eafc74ab59ff0494bfb462e375cd04dac0fb",
       "bytes": 12676712
+    },
+    {
+      "filename": "instanthmr-medium-fit2.onnx",
+      "bytes": 83250873,
+      "sha256": "47bc5b64616bb5993f579be6f92a8ed37b79ee0b0dcf4848d4922f4be43d33f3"
     }
   ]
 }

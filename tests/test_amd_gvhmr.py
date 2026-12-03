@@ -54,3 +54,12 @@ def test_fp32_does_not_wrap_forward(monkeypatch):
     module = torch.nn.Identity()
     with amd_gvhmr.feature_precision(module):
         assert 'forward' not in module.__dict__
+
+
+@pytest.mark.parametrize('model,expected', [('gvhmr','fp16'),('gvhmr_fp32','fp32')])
+def test_saved_model_precision_overrides_environment(monkeypatch,tmp_path,model,expected):
+    import json
+    monkeypatch.setattr(amd_attention,'supported',lambda _:True)
+    monkeypatch.setenv('RGB_MOCAP_GVHMR_PRECISION','bf16')
+    (tmp_path/'project.json').write_text(json.dumps({'pipeline':{'model':model}}))
+    assert amd_gvhmr.precision(torch,tmp_path)==expected

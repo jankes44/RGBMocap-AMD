@@ -38,6 +38,9 @@ def main():
         if is_project(sys.argv[sys.argv.index('--project')+1]):
             emit('failed',stage=stage,message='This operation requires a SMPL result. GEM-X uses native SOMA.')
             return 1
+    if stage in ('instant_reconstruct','instant_correct'):
+        from .instant_pipeline import main as instant_main
+        return instant_main(emit)
     if stage in ('save_blend','save_blend_scene'):
         from .blend_export_worker import main as save_main
         return save_main(emit)

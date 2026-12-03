@@ -151,18 +151,68 @@ passed Blender reimport, 65 bones, all 448 finite and changing animation frames.
 25 focused precision/attention/GUI/queue tests passed. No new interactive GUI
 playback check was performed for this precision change.
 
-InstantHMR medium-fit1 ran on AMD DirectML in isolated .venv-instanthmr-amd.
-Source/model pins and limitations: ../INSTANTHMR_AMD_TRIAL.md. Actual profile
-confirms GPU graph execution with some CPU body operations. Same full clip with
-fresh YOLO tracking took 42.543s, including model load/native output writes but
-excluding correction, preview and FBX. All 448 meshes/poses finite. Results:
-projects/AMD-InstantHMR-15s; comparison-h264.mp4 provides synchronized views.
-InstantHMR roughness proxy is ~4.9x corrected GVHMR's; no accuracy ranking.
-It remains an experimental native-MHR runner, not a selectable normal GUI
-workflow. ExMR/GVHMR are retained. Native rig export, GUI integration, camera
-stabilization and correction remain unimplemented; do not conflate landmarks
-with an animation rig or label this a completed replacement workflow.
+## InstantHMR integration and contact fix — 2026-12-03
 
-Evidence: work/gvhmr-precision-trial.json, gvhmr-fp16-final.json,
-gvhmr-fp16-quality.json, gvhmr-fp16-fbx-verification.json; Instant receipts
-listed in its trial guide. All video, weights and generated data stay private.
+Implemented: ExMR, GVHMR FP16, GVHMR FP32 and InstantHMR choices with separate
+saved model identities. Native MHR127 geometry/preview, CPU contact correction,
+Generic FBX export and isolated DirectML setup. Standard CUDA profiles retained.
+Pins, setup and limitations: ../INSTANTHMR_AMD_TRIAL.md. Historical baseline
+cdf1197 predates this integration. Do not equate working export with pose accuracy.
+
+Final Instant policy: medium-fit2, clip-median identity, symmetric 9-frame
+pose/root filtering. Normal remains the app default; local comparison uses
+Strong. Earlier user-rejected outputs had jitter, crouching and sliding feet.
+Filtering reduced mean roughness 10.11 -> 3.15 mm, but crouched pose bias remains.
+
+Contact diagnosis: screenshot comparison showed false early releases. During
+standing, 3D horizontal foot speed exceeded 0.7 m/s while image feet stayed
+stationary; height/vertical-motion/flight gates did not cause these gaps.
+Depth-only extra smoothing did not fix this. Using image evidence without root
+stabilization was tested and rejected: the solver fought global drift and slip
+worsened. Do not claim that intermediate detector-only patch as a solution.
+
+Final fix: Instant's own 2D foot observations, normalized by tracked person
+height, classify stance with 0.04/0.08 body-heights/sec entry/release thresholds.
+Only image-confirmed support stabilizes horizontal root displacement before
+anatomical correction. Preserve height/flight guards, true image foot travel,
+manual override precedence and unknown-observation fallback. No other model's
+contacts, video-specific times or comparison labels are read by the algorithm.
+Multi Level keeps the prior geometric path. Observation input stamps are tracked
+in correction receipt v2; original files and prior generations are retained.
+
+Paired fixed standing window frames 0–227: corrected ankle-speed p95
+1.817/1.526 -> 0.0843/0.0674 m/s, left/right, INCLUDING unlocked frames. Early
+continuous stance now releases at observed steps. Source-frame inspection found
+feet leave the image during approach later in the clip; fallback contact timing
+there remains uncertain. Residual pose bias, foot slip and lack of ground truth
+remain explicit limitations. GVHMR FP16 is still the quality recommendation.
+
+Fresh full 448-frame GUI reconstruction passed in 78.402 seconds, followed by
+Apply Correction. Prior final run was 85.917s; variation is not a speedup claim.
+Corrected FBX reimport: 127 bones/448 frames, max position error 2.883 micrometres.
+Playback: zero video/bone/mesh offsets, no render errors, no inference imports.
+76 regression tests passed (one skipped without AMD env); separate native AMD
+body/contact tests passed all 23, exercising the installed correction backend.
+Tests include steps, raised feet, jumps, unknown evidence, manual overrides,
+root drift removal and preserving displacement outside observed support.
+
+Latest workspace: projects/AMD-InstantHMR-contact-fix. Fresh Instant result:
+instanthmr/results/5680a31a5fa8449bb2b6669425967936. ExMR/GVHMR comparison copies
+are also registered here. Originals in AMD-final-model-comparison are retained.
+FBX: exports/InstantHMR-contact-fixed.fbx. Evidence: work/instant-contact-gui.json,
+instant-contact-comparison.json, instant-contact-fbx-verification.json,
+instant-contact-playback.json/png, contact-fixed-timeline-*.png. All private.
+
+Shared correction API gained optional image evidence; other pipelines pass None
+and retain numerical behavior. Its code fingerprint invalidates old prepared
+correction caches, so comparison copies were refreshed successfully with normal
+Apply Correction/preview, without rerunning inference. User originals preserved.
+Optional HTD/FootMR/HandFlow remain unavailable on AMD and labels state this.
+Instant setup retry passed pinned fit2 DirectML smoke; fresh Windows optional
+setup is unverified. Only RX 7600 has end-to-end hardware evidence.
+
+Final comparison refresh and four-way GUI switching/export availability passed.
+ExMR, GVHMR FP16 and GVHMR FP32 refreshed joints and rotations are numerically
+identical to their pre-change results (maximum difference exactly zero). Evidence:
+work/contact-fix-other-model-regression.json. Final staged review and publication
+use the standing user authorization; keep the comparison workspace for review.

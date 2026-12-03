@@ -216,7 +216,7 @@ def features(project: Path, emit, phase=None) -> Path:
     plan=image_plan('gvhmr',torch.cuda.mem_get_info()[0]+reusable_bytes(),psutil.virtual_memory().available)
     memory=psutil.virtual_memory()
     plan['prefetch_batches']=prefetch_plan(memory.available,memory.total)
-    plan.update(deterministic_conv=True,tf32=False,precision=precision(torch))
+    plan.update(deterministic_conv=True,tf32=False,precision=precision(torch, project))
     signature,settings=identity(project,plan['image_batch'])
     state=cache_state(project,signature,settings)
     from .storage import atomic_json
@@ -230,7 +230,7 @@ def features(project: Path, emit, phase=None) -> Path:
         kp = torch.load(keypoint_path, map_location="cpu", weights_only=False)
     else:
         pose = acquire(model_key("gv_pose",BY_KEY["vitpose"].path),VitPoseExtractor)
-        with feature_precision(pose.pose):
+        with feature_precision(pose.pose, project):
             kp = streamed_features(project,bbx,pose.extract,plan['image_batch'],plan['prefetch_batches'],
                 progress('Computing GVHMR joint observations'))
         if not torch.isfinite(kp).all():raise RuntimeError('GVHMR keypoints contain non-finite values')
@@ -249,7 +249,7 @@ def features(project: Path, emit, phase=None) -> Path:
         features = torch.load(feature_path, map_location="cpu", weights_only=False)
     else:
         extractor = acquire(model_key("gv_features",BY_KEY["hmr2"].path),Extractor)
-        with feature_precision(extractor.extractor):
+        with feature_precision(extractor.extractor, project):
             features = streamed_features(project,bbx,lambda images,boxes: extractor.extract_video_features(images,boxes),
                 plan['image_batch'],plan['prefetch_batches'],progress('Computing GVHMR image features'))
         if not torch.isfinite(features).all():raise RuntimeError('GVHMR image features contain non-finite values')

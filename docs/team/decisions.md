@@ -71,3 +71,26 @@ MHR outputs. Two fresh full-video trials passed (~41–43s), but no world/contac
 correction or rig export exists. Keep it out of the supported GUI dropdown until
 those workflows are implemented and tested. Treat it as a promising fast-preview
 experiment; do not infer animation-rig semantics from its 70 landmarks.
+
+
+2026-12-03 Instant integration follow-up: implement requested GUI/native MHR127
+correction and FBX while preserving ExMR and two separate GVHMR precision
+choices. Fit2 plus symmetric temporal filtering improves roughness, but does
+not fix the underlying crouched pose bias. Operational tests passed including
+full GUI reconstruction, Apply Correction, switching and 448-frame FBX roundtrip.
+User's timeline screenshot comparison showed fragmented Instant foot contacts
+where ExMR/GVHMR agree on long stances. This supersedes any readiness inference
+from residual slip metrics. Hold quality-ready publication; do not copy contact
+labels from another pipeline or tune against this clip's frame numbers.
+
+
+2026-12-03 false-unlock fix: replace the Instant flat-ground detector's reliance
+on drifting 3D speed with image-space stance evidence where observations are
+valid. Keep 3D height/flight guards and unknown fallback. Detection alone failed
+because the solver fought camera/root drift; integrate horizontal drift removal
+only across image-confirmed support before correction. Actual steps and unknown
+intervals retain source displacement. Do not copy other pipelines' lock timings.
+Paired fixed-window metrics, synthetic safeguards, fresh full GUI reconstruction
+and FBX roundtrip support this fix. The earlier quality-publication hold is
+resolved for this defect; publish as experimental with residual pose/occlusion
+limits, not as ground-truth-quality capture.

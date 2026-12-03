@@ -59,6 +59,8 @@ STAGES.update(flow_vidihand_camera='Estimate First-Person Camera',vidihand_track
               vidihand_arms='Estimate First-Person Arms')
 STAGES['gemx_reconstruct']='Reconstruct Native SOMA / GEM-X'
 STAGES['gemx_correct']='Motion Correction / GEM-X'
+STAGES['instant_reconstruct']='Reconstruct Motion / InstantHMR'
+STAGES['instant_correct']='Motion Correction / InstantHMR'
 STAGES['save_project']='Save Project As'
 STAGES.update(people='Find People',sam31_people='Find People with SAM 3.1',person='Prepare Person Motion',face_track='Track Face')
 STAGES.update(flow_camera='Estimate Scene Camera / VGGT-Omega', flow_features='Extract Body and Hand Features / SAM', flowhmr='Reconstruct Motion / FlowHMR', flow_export='Prepare FlowHMR Preview and FBX', import_model='Import Model')
@@ -760,7 +762,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.auto_floor.setEnabled(not self.busy and flat)
         self.floor_height.setEnabled(not self.busy and flat and not self.auto_floor.isChecked())
         self.correction_button.setEnabled(not self.busy and not self.contact_saving and self.project is not None and
-            (result_is_current(self.project, 'initial') if tool.key=='gemx' else
+            (result_is_current(self.project, 'initial') if tool.key in ('gemx','instanthmr') else
              (self.project/RESULTS[base_result(self.active_result)][0]).exists()))
         self.slider.trim_enabled = not self.busy and self.info is not None
         object_contacts=self.slider.object_contact_bounds is not None
@@ -807,6 +809,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.sync_mamma_controls()
         self.sync_prompthmr_controls()
         self.sync_gemx_controls()
+        from .instant_ui import sync
+        sync(self)
         self.sync_first_person_controls()
         if hasattr(self,'camera_tools'):self.camera_tools.sync()
 
@@ -862,7 +866,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             if self.model_pages.widget(index).property("motion_tool") == tool.key:
                 self.model_pages.setCurrentIndex(index)
                 break
-        self.model_pages.setVisible(tool.key not in ('gvhmr', 'gemx'))
+        self.model_pages.setVisible(tool.key not in ('gvhmr', 'gvhmr_fp32', 'gemx', 'instanthmr'))
         self.htd_refine.setVisible(bool(tool.refinement))
         self.refine_description.setVisible(bool(tool.refinement))
         self.footmr_refine.setVisible(tool.key == "gvhmr")
@@ -912,7 +916,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         if hasattr(self,'camera_tools'):self.camera_tools.canvas.update()
 
     def preview_preparation_available(self):
-        if self.model_choice.currentData() in ('gemx','vidihand2'):return False
+        if self.model_choice.currentData() in ('gemx','vidihand2','instanthmr'):return False
         if self.project is None or self.busy or self.contact_saving:return False
         if not (self.project/RESULTS[base_result(self.active_result)][0]).is_file():return False
         info=self.contact_tracks.get(base_result(self.active_result),{})
@@ -924,7 +928,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                 and result_is_current(self.project,self.active_result))
 
     def prepare_target_preview(self, *, projects=None):
-        if self.model_choice.currentData()=='gemx':return False
+        if self.model_choice.currentData() in ('gemx','instanthmr'):return False
         if self.project is None or self.busy or self.contact_saving:return False
         from .mixamo_data import current
         if projects is None:
@@ -1447,6 +1451,9 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         tool = MOTION_TOOLS[self.model_choice.currentData()]
         if tool.key=='mamma':return self.run_mamma()
         if tool.key=='prompthmr':return self.run_prompthmr()
+        if tool.key=='instanthmr':
+            from .instant_ui import run
+            return run(self)
         if tool.key=='gemx':return self.run_gemx()
         if tool.key=='vidihand2':return self.run_first_person()
         if tool.key=='exmr' and self.people_root is not None:
@@ -1532,8 +1539,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.status.setText('Contact-lock timing was not saved. Edit or reset the tracks to retry saving.');return
         self.save_correction_options()
         kind=self.selected_result(True)
-        if self.model_choice.currentData()=='gemx':
-            self.start_jobs([('gemx_correct',['--project',str(self.project),'--result',kind])], refresh_characters=True)
+        if self.model_choice.currentData() in ('gemx','instanthmr'):
+            self.start_jobs([('instant_correct' if self.model_choice.currentData()=='instanthmr' else 'gemx_correct',['--project',str(self.project),'--result',kind])], refresh_characters=True)
             return
         self.set_active_result(kind)
         if self.people_root is not None:
@@ -1793,7 +1800,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                      'flow_camera', 'flow_features', 'flowhmr',
                      'exmr_preprocess', 'exmr_features', 'exmr'}:
             self._batch_has_motion = True
-        if stage.startswith(('mamma_','prompthmr_')) or stage in ('flow_batch','exmr_batch','gvhmr_batch','gemx_reconstruct'):self._batch_has_motion=True
+        if stage.startswith(('mamma_','prompthmr_')) or stage in ('flow_batch','exmr_batch','gvhmr_batch','gemx_reconstruct','instant_reconstruct'):self._batch_has_motion=True
         self.current_stage = stage
         self._batch_inner_stage=stage
         self.job_project = Path(arguments[arguments.index('--project')+1]) if '--project' in arguments else None
@@ -1944,10 +1951,10 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.update_task_progress()
         elif kind == 'face_ready':
             self.update_face_overlay(refresh=True)
-        elif kind == 'gemx_corrected':
+        elif kind in ('gemx_corrected','instant_corrected'):
             if self.project == Path(event['project']):
                 self.set_active_result('corrected_initial')
-        elif kind in ('mamma_ready','prompthmr_ready','gemx_ready'):
+        elif kind in ('mamma_ready','prompthmr_ready','gemx_ready','instant_ready'):
             self.workspace_root=Path(event['root'])
             self.load_project(Path(event['project']), keep_current_options=True)
             self.set_active_result(event['result'])
@@ -2165,7 +2172,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             return
         display_kind=self.active_result
         corrected=display_kind.startswith('corrected_')
-        native_soma=self.model_choice.currentData()=='gemx'
+        native_soma=self.model_choice.currentData() in ('gemx','instanthmr')
         if native_soma and corrected and (display_kind+'_joints' not in data.arrays or not result_is_current(self.project, display_kind, ignore_contacts=True)):
             display_kind='initial'
         name = display_kind + "_joints"
@@ -2203,7 +2210,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         if available and warning:
             self.correction_note.setText(warning);self.correction_note.show()
         if available and pending:
-            message = ('Correction settings or contact timing changed. Preview shows the last applied correction.\nApply Correction to update the SOMA bones and surface.'
+            message = ('Correction settings or contact timing changed. Preview shows the last applied correction.\nApply Correction to update the native bones and surface.'
                        if native_soma else 'Contact-lock timing changed. Preview shows the last applied correction.\nApply Correction to update the motion and FBX.')
             self.correction_note.setText(message);self.correction_note.show()
         self.slider.has_motion = available

@@ -14,7 +14,7 @@ class MotionTool:
     def stages(self, refine=False, footmr=False, correction=False, handflow=False):
         if self.input_setup_only:
             return []
-        if self.key in ('mamma','prompthmr','gemx','vidihand2'):return list(self.reconstruction)
+        if self.key in ('mamma','prompthmr','gemx','vidihand2','instanthmr'):return list(self.reconstruction)
         if self.key == 'flowhmr':
             return [*self.reconstruction, *(('correct',) if correction else ()), 'flow_export']
         return [*self.reconstruction, *(self.refinement if refine else ()), *(('footmr',) if footmr and self.key == 'gvhmr' else ()),
@@ -22,7 +22,9 @@ class MotionTool:
                 *(("correct",) if correction else ()), "export"]
 
 
-MOTION_TOOLS = {"gvhmr": MotionTool("gvhmr", "GVHMR", ("track", "gvhmr"), ("pva", "refine")),
+MOTION_TOOLS = {"gvhmr_fp32": MotionTool("gvhmr_fp32", "GVHMR FP32", ("track", "gvhmr")),
+                "instanthmr": MotionTool("instanthmr", "InstantHMR", ("instant_reconstruct",)),
+                "gvhmr": MotionTool("gvhmr", "GVHMR", ("track", "gvhmr"), ("pva", "refine")),
                 "flowhmr": MotionTool("flowhmr", "FlowHMR", ("track", "flow_camera", "flow_features", "flowhmr")),
                 "exmr": MotionTool("exmr", "ExMR", ("track", "exmr_preprocess", "exmr_features", "exmr")),
                 "mamma": MotionTool("mamma", "MAMMA", ("mamma_prepare","mamma_masks","mamma_landmarks","mamma_camera","mamma_fit","mamma_publish")),
@@ -103,6 +105,11 @@ def result_is_current(project, kind, ignore_contacts=False):
         tool = require_supported_project(project)
     except (OSError, ValueError, TypeError, KeyError):
         return False
+    if tool.key == 'instanthmr':
+        from .instant_result import current
+        if kind == 'initial':return current(project)
+        from .instant_correct import KIND, selected
+        return kind == KIND and selected(project, ignore_contacts=ignore_contacts, ignore_options=ignore_contacts) is not None
     if tool.key == 'gemx':
         from .gemx_result import current
         if kind == 'initial':return current(project)
@@ -194,6 +201,10 @@ def selected_export(project, kind):
     if is_first_person_take(project):
         take=project/TAKE_NAME
         return take if kind=="initial" and take.is_file() else None
+    from .instant_result import is_project as is_instant, RECEIPT as INSTANT_RECEIPT
+    if is_instant(project):
+        from .instant_correct import RECORD
+        return project / (INSTANT_RECEIPT if kind == 'initial' else RECORD) if result_is_current(project, kind) else None
     from .gemx_result import RECEIPT, is_project
     if is_project(project):
         from .gemx_correct import RECORD

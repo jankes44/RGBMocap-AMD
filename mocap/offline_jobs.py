@@ -7,8 +7,9 @@ from . import project_workspace as workspace
 from .paths import HOME, PROJECTS
 from .storage import project_key
 
-DEDICATED = ('gemx', 'prompthmr', 'mamma')
+DEDICATED = ('gemx', 'prompthmr', 'mamma', 'instanthmr')
 READY_EVENT = {model: f'{model}_ready' for model in DEDICATED}
+READY_EVENT['instanthmr'] = 'instant_ready'
 
 
 def write_jobs(model, request):
@@ -16,7 +17,7 @@ def write_jobs(model, request):
     from .storage import atomic_json
     from uuid import uuid4
 
-    folders = {'gemx': 'worker_jobs', 'prompthmr': 'prompthmr-jobs', 'mamma': 'mamma-jobs'}
+    folders = {'instanthmr':'instant-jobs', 'gemx': 'worker_jobs', 'prompthmr': 'prompthmr-jobs', 'mamma': 'mamma-jobs'}
     path = HOME / 'cache' / folders[model] / (uuid4().hex + '.json')
     atomic_json(path, {'version': 1, **request})
     return path, [(stage, ['--request', str(path)]) for stage in MOTION_TOOLS[model].stages()]
@@ -49,8 +50,8 @@ def request_for(args, video):
         raise ValueError('--vggt-opt applies to FlowHMR and MAMMA.')
     if model != 'prompthmr' and args.interaction is not None:
         raise ValueError('--interaction applies to PromptHMR.')
-    if model == 'gemx' and (args.people is not None or args.camera not in (None, 'static')):
-        raise ValueError('GEM-X uses a single actor and fixed camera.')
+    if model in ('gemx','instanthmr') and (args.people is not None or args.camera not in (None, 'static')):
+        raise ValueError(f'{model} uses a single actor and fixed camera.')
 
     state = {}
     previous = {}
@@ -141,12 +142,14 @@ def request_for(args, video):
         from .models import BY_KEY
         absent = [name for name in absent if name not in {BY_KEY[key].name for key in ('flow_vggt', 'pear_geocalib')}]
     request = dict(root=str(root), start=first, end=last, interpolation=interpolation, correction=correction, **source)
-    request['correct' if model == 'gemx' else 'correction_enabled'] = enabled
+    request['correct' if model in ('gemx','instanthmr') else 'correction_enabled'] = enabled
     return request, enabled, absent, exmr, compute
 
 
 def verify_runtime(model, request):
-    if model == 'gemx':
+    if model == 'instanthmr':
+        from .instant_pipeline import configuration
+    elif model == 'gemx':
         from .gemx_runtime import configuration
     elif model == 'mamma':
         from .mamma_runtime import configuration

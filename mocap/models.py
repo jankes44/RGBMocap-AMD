@@ -136,6 +136,8 @@ MODELS_LIST.append(Model(
 MODELS_LIST.extend(Model(**entry) for entry in PHMR_ASSETS)
 MODELS_LIST.extend(Model(**entry) for entry in GEMX_ASSETS)
 MODELS_LIST.extend(Model(**entry) for entry in VIDIHAND2_ASSETS)
+from .instant_models import ASSETS as INSTANT_ASSETS, KEYS as INSTANT_KEYS
+MODELS_LIST.extend(Model(**entry) for entry in INSTANT_ASSETS)
 BY_KEY = {model.key: model for model in MODELS_LIST}
 if len(BY_KEY)!=len(MODELS_LIST):raise ValueError('Duplicate model identifiers in the model registry.')
 MANUAL_INSTRUCTIONS = {
@@ -277,6 +279,8 @@ def manual_instructions_html(key: str) -> str:
 
 
 STAGE_REQUIREMENTS = {
+    'instanthmr_assets': INSTANT_KEYS,
+    'instant_reconstruct': INSTANT_KEYS,
     'vidihand_track': VIDIHAND2_KEYS,
     'gemx_assets': GEMX_KEYS,
     'gemx_reconstruct': GEMX_KEYS,
@@ -309,7 +313,7 @@ STAGE_REQUIREMENTS = {
 
 def ready(model: Model) -> bool:
     valid=model.path.is_file() and model.path.stat().st_size >= model.minimum_bytes
-    if valid and (model.key.startswith(('flow','hand','exmr','mamma','phmr','gemx','sam31','rife','vidihand2_'))
+    if valid and (model.key.startswith(('flow','hand','exmr','mamma','phmr','gemx','sam31','rife','vidihand2_','instant_'))
                   or model.key in (*MOSE3_KEYS,'smplh','mano_right','pear_geocalib')):
         import json
         try:

@@ -77,7 +77,7 @@ def correction_reason(project, kind):
 
 
 def diagnose_take(project, kind, pending_contacts=False):
-    from .gemx_result import is_project
+    from .native_result import is_project
     from .result_artifacts import artifacts_current, pending_path
 
     if pending_contacts:

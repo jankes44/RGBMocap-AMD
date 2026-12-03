@@ -29,7 +29,7 @@ def identity(project,batch):
           ROOT/'third_party/GVHMR/hmr4d/utils/preproc/vitfeat_extractor.py',
           ROOT/'third_party/GVHMR/hmr4d/network/hmr2/__init__.py',
           ROOT/'third_party/GVHMR/hmr4d/utils/preproc/vitpose_pytorch/src/vitpose_infer/model_builder.py']
-    value=dict(version=2,precision=precision(torch),flip=True,deterministic_conv=True,
+    value=dict(version=2,precision=precision(torch, project),flip=True,deterministic_conv=True,
         batch=batch,torch=str(torch.__version__),cuda=torch.version.cuda,
         cudnn=torch.backends.cudnn.version(),gpu=torch.cuda.get_device_name(),
         threads=torch.get_num_threads(),code=[sha256(path) for path in code],

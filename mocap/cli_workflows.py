@@ -176,11 +176,11 @@ def stage_settings(args, state, corrected):
         raise ValueError('Those camera sampling or hand settings apply to FlowHMR.')
     if model != 'flowhmr' and args.vggt_opt is not None:
         raise ValueError('--vggt-opt applies to FlowHMR and MAMMA.')
-    if model != 'gvhmr' and any(getattr(args, name) is not None for name in ('htd','footmr','handflow')):
+    if model not in ('gvhmr','gvhmr_fp32') and any(getattr(args, name) is not None for name in ('htd','footmr','handflow')):
         raise ValueError('HTD, FootMR and HandFlow apply to GVHMR.')
     if model != 'exmr' and args.smoothing is not None:
         raise ValueError('--smoothing applies to ExMR.')
-    if model == 'gvhmr':
+    if model in ('gvhmr','gvhmr_fp32'):
         if args.camera == 'moving':
             raise ValueError('The GVHMR workflow uses a fixed camera. Use --camera static.')
         pipeline = state.get('pipeline', {})
@@ -469,11 +469,11 @@ def correct(args, report):
     from .workflow_jobs import scene_correction_jobs
     updates, jobs, compute = [], [], None
     floor_requested = args.floor is not None or args.auto_floor or args.mode is not None
-    stages = ('gemx_correct',) if args.model == 'gemx' else ('correct', 'flow_export' if args.model == 'flowhmr' else 'export')
+    stages = ('instant_correct',) if args.model == 'instanthmr' else ('gemx_correct',) if args.model == 'gemx' else ('correct', 'flow_export' if args.model == 'flowhmr' else 'export')
     for _, path, _ in rows:
         result = 'corrected_' + base_result(selected_kind(path, args.result))
         base_kind = base_result(result)
-        if not result_is_current(path, base_kind) or (args.model != 'gemx' and not (path / RESULTS[base_kind][0]).is_file()):
+        if not result_is_current(path, base_kind) or (args.model not in ('gemx','instanthmr') and not (path / RESULTS[base_kind][0]).is_file()):
             raise ValueError(f'{path} has no current base motion. Reconstruct it first.')
         state = manifest(path)
         base = state.get('correction')

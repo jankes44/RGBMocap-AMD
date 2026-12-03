@@ -10,7 +10,7 @@ from .result_artifacts import file_stat
 def run(request, emit=lambda *a, **k:None, *, align_floor=True):
     from .blend_support import build, cleanup, partial
     from .fbx_writer import write
-    from .gemx_result import is_project
+    from .native_result import is_project
     from .first_person.rig import is_project as is_first_person_take, export_rig, sampled
     from .scene_export import context
     from .export_options import align_auto_floor, centered_transform, recorded_auto_floor
@@ -89,10 +89,10 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
                 else:
                     temporary=output=work/'mannequin.fbx'
             if is_project(project):
-                from .gemx_skeleton_export import write as write_soma
+                from .native_result import write as write_soma
 
                 def progress(done,total):
-                    emit('progress',stage='save_fbx',current=i*total+done,total=len(rows)*total,message='Export SOMA FBX')
+                    emit('progress',stage='save_fbx',current=i*total+done,total=len(rows)*total,message='Export native skeleton FBX')
 
                 staged.append((output,target,work))
                 native_checks.append(write_soma(temporary,row,source,destinations,'fbx',progress,ue5_target=mannequin,ue5_skin=skin,emit=emit))

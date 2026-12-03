@@ -1,6 +1,6 @@
 # RGBMocap-AMD
 
-Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.com/toyxyz/toyxyz_RGBMocap), supporting **ExMR** and **GVHMR body motion**.
+Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.com/toyxyz/toyxyz_RGBMocap), supporting **ExMR**, **GVHMR FP16 / FP32 body motion** and **InstantHMR**.
 
 ## Install on Windows
 
@@ -12,7 +12,7 @@ Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.c
    administrator account is required. Allow at least 25 GiB free for setup,
    plus the model downloads. Existing AMD drivers must support the runtime.
 3. Open **RGB MoCap AMD** on the desktop, or **RGBMoCapAMD-GUI.cmd**.
-4. Choose **ExMR** or **GVHMR** in the model dropdown, then open **Model Manager**.
+4. Choose **ExMR**, **GVHMR FP16** or **GVHMR FP32**, then open **Model Manager**.
    Use **Download All** for public weights. Both need registered **SMPL-X Neutral**.
    ExMR additionally needs **MANO** and approved **SAM 3D Body** files; import
    those through the corresponding rows. GVHMR body mode does not need them,
@@ -20,6 +20,9 @@ Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.c
 5. Use **File > Open Video**, **Reconstruct 3D**, then **File > Export**.
 
 [Detailed AMD setup, models, troubleshooting and validation](docs/AMD.md).
+For optional **InstantHMR**, close the editor and run **Setup_InstantHMR_AMD.cmd**
+after the base setup (Git required), then import the registered MHR asset in
+Model Manager. See [InstantHMR setup and quality limits](docs/INSTANTHMR_AMD_TRIAL.md).
 **Use Setup_AMD.cmd, not install.cmd or update.cmd:** the original commands
 maintain the upstream CUDA distribution.
 
@@ -34,16 +37,23 @@ correction and FBX reimport. The 14.93-second clip took **5m24s** from a fresh
 project, including correction and preview preparation. See the
 [measured AMD performance results](docs/AMD_PERFORMANCE.md).
 
-GVHMR body reconstruction completed the same clip in **4m44s** (12.3% less
-time), with correction, playback and 448-frame FBX reimport verified. It keeps
-the original FP32 path and omits the unadapted hand/foot refinement add-ons.
+GVHMR FP16 completed the same clip in **2m14s**, versus **4m44s** for FP32,
+including correction and preview. FP16 applies to feature extraction; temporal
+motion stays FP32. Both choices remain available. Final InstantHMR GUI
+reconstruction took **1m18s–1m26s** with correction and preview. Smoothing reduced
+jitter, but crouched pose bias and foot sliding remain on this clip; GVHMR FP16
+is the better quality recommendation. Native InstantHMR FBX was reimported and
+checked across all 127 bones and 448 frames. These are single-machine timings.
+InstantHMR contact correction now uses its own 2D foot observations to remove
+false unlocks from 3D root drift, with height/flight guards and fallback when
+feet leave the image. Existing Instant results can use **Apply Correction**.
 
 The installer has pinned candidate profiles for RX 7600/7600 XT, RX 7700 XT /
 7800 XT, RX 7900 XT/XTX/GRE, RX 9060 XT and RX 9070/XT/GRE. **Only RX 7600
 has hardware testing.** Other profiles are experimental; mobile GPUs, older
 cards, APUs and ambiguous mixed-GPU configurations are rejected.
 
-The AMD model dropdown shows ExMR and GVHMR; other workflows are hidden.
+The AMD dropdown shows ExMR, GVHMR FP16, GVHMR FP32 and InstantHMR; other workflows are hidden.
 Low Memory is selected. GVHMR optional refinements are not adapted. Clips beyond 15 seconds, moving cameras and motion accuracy remain unverified.
 This is not a universal AMD compatibility claim or a fresh-Windows certification.
 
