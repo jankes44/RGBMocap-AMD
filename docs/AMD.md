@@ -397,3 +397,43 @@ Local validation covered all 435 shuffle frames, 313 canonical frames of the
 [upstream tennis example](https://github.com/zju3dv/GVHMR/blob/main/docs/example_video/tennis.mp4)
 with mild handheld movement, and playback of the previous 271-frame signing
 clip. This does not establish accuracy on fast camera travel, zooms or cuts.
+
+### Video-guided world position (AMD GVHMR)
+
+Enable **Video Position** under Motion Correction, select the camera mode, then
+press **Apply Correction**. No full AI reconstruction is needed if the existing
+body observations and camera receipt are available. The original motion is kept.
+
+- **Auto camera** applies this correction only when background tracking verified
+  a stationary camera.
+- **Stationary camera** explicitly assumes a fixed camera.
+- **Moving camera** bypasses this position fit. It does not rerun or override the
+  separate background rotation estimator used during reconstruction.
+
+This fits root translation to confident body observations in the video through a
+fixed camera. It preserves observed walking rather than forcing zero travel.
+It changes no finger rotations. Optional **Drift Correction** remains separate
+and can still remove genuine travel; leave it off for walking comparisons.
+
+The full 435-frame shuffle and a 180-frame pedestrian sample were tested through
+GUI correction and preview. Shuffle lateral range before contacts fell from
+58.3 to 25.3 cm; residual depth drift remains (23.1 cm net). Walking retained
+4.68 m lateral travel in the estimated scene scale. These are reconstruction
+measurements, not ground truth. Camera calibration, depth and floor height remain
+approximate; the elevated, low-resolution walking test still has foot-floor errors.
+A cropped body or unreliable observations cause the fit to retain original motion.
+
+### Multi-person workflow on AMD
+
+Use **Find person**, check the people to reconstruct, then **Reconstruct 3D**.
+Select a person's row to inspect that person's take and contact timings; selecting
+and checking are separate actions. The checked reconstructed people share the
+3D scene. Each actor increases processing time and output size.
+
+The AMD tracker now supports the installed Ultralytics constructor and callable
+ReID interfaces; CLI shared-camera preparation uses the AMD runtime. A six-second
+OpenCV pedestrian clip was discovered, two people reconstructed with GVHMR FP16,
+and all180 timeline frames rendered in a shared scene. The selected identities
+remained separate in sampled visual checks. This is not validation of crowded
+occlusions, close interaction, finger tracking on several people, or accurate
+inter-person distances. The test used HandFlow off and original world placement.

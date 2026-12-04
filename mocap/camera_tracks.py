@@ -263,8 +263,19 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
             projection=np.asarray(projection,float)
             if projection.shape!=(state['frames'],4,4):raise ValueError('Invalid GVHMR projection mapping')
             valid_rotations(projection[:,:3,:3])
+            kind=state.get('pipeline',{}).get('result','')
+            correction_path=project/(kind+'_correction.json')
+            fitted=None
+            if kind.startswith('corrected_') and correction_path.is_file():
+                correction=read(tracked(correction_path))
+                fitted=correction.get('video_position',{})
+            if fitted and fitted.get('applied'):
+                fixed=validate_transform(fitted['world_to_camera'])
+                projection=np.tile(fixed,(state['frames'],1,1))
+                note+=' Video-fitted world position projected through its fixed camera.'
+            else:
+                note+=' Video overlay uses original camera-space pose mapping; world correction can shift it.'
             items[0]['projection_matrices']=projection
-            note+=' Video overlay uses original camera-space pose mapping; world correction can shift it.'
     align_source = None
     if group is None:
         alignment_path = project/FILENAME

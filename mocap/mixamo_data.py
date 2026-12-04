@@ -328,6 +328,10 @@ def prepare(project, result, emit=lambda *a, **k: None, body=None):
                     from .hand_smoothing import apply as smooth_hand_pose
                     base_params=smooth_hand_pose(base_params,body,fps,saved['options'].get('hand_smoothing_ms',40))
                     report['hand_smoothing']=saved['hand_smoothing']
+                if saved.get('video_position'):
+                    from .video_position import apply as position_from_video
+                    base_params,position_report,_=position_from_video(project,base_params,body,fps,saved['options'].get('position_camera','auto'))
+                    report['video_position']=position_report
                 if saved.get('drift_correction'):
                     from .drift_correction import apply as remove_drift
                     base_params=remove_drift(base_params,fps,saved['options'].get('drift_strength',100))

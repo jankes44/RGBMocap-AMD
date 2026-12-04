@@ -22,6 +22,14 @@ from .storage import atomic_json, sha256
 
 
 class AppearanceEncoder:
+    def __call__(self, frame, boxes):
+        """New Ultralytics callable protocol supplies centre/size boxes."""
+        import numpy as np
+        corners = np.asarray(boxes[:, :4]).copy()
+        corners[:, :2] = boxes[:, :2] - boxes[:, 2:4] / 2
+        corners[:, 2:4] = boxes[:, :2] + boxes[:, 2:4] / 2
+        return self.inference(frame, corners)
+
     def __init__(self, checkpoint):
         import torch
         spec = importlib.util.spec_from_file_location('rgb_person_osnet', UPSTREAM/'OSNet/osnet.py')
@@ -202,7 +210,14 @@ def discover(project, emit):
     args = SimpleNamespace(track_high_thresh=.5,track_low_thresh=.1,new_track_thresh=.6,
         track_buffer=60,match_thresh=.8,gmc_method='none',with_reid=True,
         proximity_thresh=.5,appearance_thresh=.25,fuse_score=True)
-    tracker = BOTSORT(args,frame_rate=manifest['fps'])
+    import inspect
+    if 'frame_rate' in inspect.signature(BOTSORT).parameters:
+        tracker = BOTSORT(args,frame_rate=manifest['fps'])
+    else:
+        # New releases use an unscaled frame buffer and a callable encoder.
+        args.model = 'auto'
+        tracker = BOTSORT(args)
+        tracker.max_frames_lost = int(manifest['fps'] / 30 * args.track_buffer)
     tracker.encoder = encoder
     registry = IdentityRegistry(manifest['fps'])
     generation = 'people/'+uuid.uuid4().hex

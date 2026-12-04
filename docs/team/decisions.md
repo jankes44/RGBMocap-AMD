@@ -252,3 +252,12 @@ used as physical camera gizmos/export paths. Keep selected local/body correction
 visible, even when they worsen image alignment. Preserve upstream CUDA behavior.
 Camera receipts bind the rotation file and successful motion output by SHA-256;
 missing/mismatched receipts invalidate the AMD GVHMR stage cache.
+
+## 2026-12-04 — Video position is an optional observation fit
+Use camera-mode dropdown rather than an ambiguous camera-not-static checkbox:
+Auto requires positive background stationary evidence; Stationary is explicit user
+assumption; Moving skips fixed-camera translation fitting. Do not pin walking.
+Keep legacy drift reduction separate and off in comparisons. Single-view metric
+depth/floor accuracy remains unverified. Reject fixed-original-Y fit because actual
+shuffle/walking experiments increased depth error. Preserve original motion and
+all finger coefficients; corrections/export use identical source-audited fitting.

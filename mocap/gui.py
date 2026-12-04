@@ -766,6 +766,10 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.body_smoothing.setVisible(amd_enabled() and tool.key in ('gvhmr','gvhmr_fp32','exmr'))
         self.body_smoothing_strength.setVisible(not self.body_smoothing.isHidden())
         self.body_smoothing_strength.setEnabled(not self.busy and self.body_smoothing.isChecked())
+        self.video_position.setVisible(amd_enabled() and tool.key in ('gvhmr','gvhmr_fp32'))
+        self.position_camera.setVisible(not self.video_position.isHidden())
+        self.video_position.setEnabled(not self.busy)
+        self.position_camera.setEnabled(not self.busy and self.video_position.isChecked())
         self.drift_correction.setVisible(amd_enabled() and tool.key in ('gvhmr','gvhmr_fp32','exmr'))
         self.drift_strength.setVisible(not self.drift_correction.isHidden())
         self.drift_strength.setEnabled(not self.busy and self.drift_correction.isChecked())
@@ -1501,6 +1505,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
                                    'mode':self.correction_mode.currentData(),'foot_lock':self.foot_lock.isChecked(),'hand_lock':self.hand_lock.isChecked(),'body_contact':self.body_contact.isChecked(),
                                    'hand_smoothing':self.hand_smoothing.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32') and self.handflow_refine.isChecked(),
                                    'hand_smoothing_ms':self.hand_smoothing_strength.currentData(),
+                                   'video_position':self.video_position.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32'),
+                                   'position_camera':self.position_camera.currentData(),
                                    'drift_correction':self.drift_correction.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32','exmr'),
                                    'drift_strength':self.drift_strength.value(),
                                    'body_smoothing':self.body_smoothing.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32','exmr'),
@@ -1522,7 +1528,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
     def restore_correction_options(self, options):
         from .correction_settings import correction_options
         options=correction_options(options)
-        controls=(self.drift_correction,self.drift_strength,self.correction_mode,self.correction_preset,self.auto_floor,self.floor_height,self.pelvis_offset,self.foot_lock,self.hand_lock,self.body_contact,self.body_smoothing,self.body_smoothing_strength,self.hand_smoothing,self.hand_smoothing_strength)
+        controls=(self.video_position,self.position_camera,self.drift_correction,self.drift_strength,self.correction_mode,self.correction_preset,self.auto_floor,self.floor_height,self.pelvis_offset,self.foot_lock,self.hand_lock,self.body_contact,self.body_smoothing,self.body_smoothing_strength,self.hand_smoothing,self.hand_smoothing_strength)
         for control in controls:control.blockSignals(True)
         try:
             self.correction_preset.setCurrentIndex(self.correction_preset.findData(options['preset']))
@@ -1530,6 +1536,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.foot_lock.setChecked(options['foot_lock']);self.hand_lock.setChecked(options['hand_lock']);self.body_contact.setChecked(options['body_contact'])
             self.hand_smoothing.setChecked(options.get('hand_smoothing',False))
             self.hand_smoothing_strength.setCurrentIndex(self.hand_smoothing_strength.findData(options.get('hand_smoothing_ms',40)))
+            self.video_position.setChecked(options.get('video_position',False))
+            self.position_camera.setCurrentIndex(self.position_camera.findData(options.get('position_camera','auto')))
             self.drift_correction.setChecked(options.get('drift_correction',False))
             self.drift_strength.setValue(int(options.get('drift_strength',100)))
             self.body_smoothing.setChecked(options.get('body_smoothing',False))

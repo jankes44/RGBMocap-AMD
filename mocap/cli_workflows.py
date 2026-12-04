@@ -462,7 +462,11 @@ def prepare_people_scene(root, env, report):
         for _, project in projects:
             context(root, project)
     except (OSError, ValueError, KeyError):
-        command = [str(ROOT / 'runtime/python.exe'), '-I', '-X', 'utf8', str(ROOT / 'scene_boot.py'), str(root)]
+        from . import amd_runtime
+        if amd_runtime.enabled():
+            command = [str(amd_runtime.python(ROOT)), '-X', 'utf8', '-m', 'mocap.scene_camera', str(root)]
+        else:
+            command = [str(ROOT / 'runtime/python.exe'), '-I', '-X', 'utf8', str(ROOT / 'scene_boot.py'), str(root)]
         run_process(command, 'Prepare shared scene', env, report, env['RGB_MOCAP_RESOURCE_SAFETY'] == '1')
 
 

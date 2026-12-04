@@ -749,3 +749,51 @@ Final CLI/attention/camera regression run:34 tests and39 subtests passed (includ
 six camera tests already counted above). Both earlier-sign271 and new-shuffle435
 face archives pass source-identity validation. Final review copy has body/hand
 40ms enabled and drift disabled. No finger/face inference algorithm was changed.
+
+## Video-guided translation — 2026-12-04 (current work)
+Implemented optional AMD GVHMR Video Position correction and Auto/Stationary/Moving
+camera control. Defaults off; Moving bypasses fit. Control gates correction only,
+not reconstruction camera estimation. Robust perspective translation fit to
+confidence-weighted torso/leg observations, first original paired camera, 80ms
+translation filter; no endpoint pin/zero velocity prior. Before contacts/drift,
+after existing smoothing. Export audit repeats same helper, unwraps body adapter.
+Single-actor overlay uses fixed fit camera when this corrected result is selected.
+
+Verified GUI Apply Correction/prepared export and rendering all435 shuffle and
+180 walking frames. Input walking: first6s of official OpenCV samples/data/vtest.avi,
+10fps decoded to30fps; not a high-framerate accuracy test. Shuffle435/435 fits,
+median12.38px, X range58.3->25.3cm, netZ23.1cm remains. Walking158/180 fits,
+median1.86px, netX4.68m, netZ2.72m; preserves travel but scale not ground truth.
+Walking inferredY rises82cm before contacts and contact warning reports residual
+noncontact floor penetration. Do not claim accurate depth/floor. Fixed-Y fitting
+was tried and rejected: it worsened depth drift on both clips. Original projects
+preserved. Evidence work/video-position-gui.json and screenshots. 109 scoped
+regressions passed, then48 focused including new tracker adapter passed.
+Comparison copies: projects/AMD-Shuffle-VideoPosition and AMD-Walking-VideoPosition.
+
+Multi-actor follow-up underway: discovery failed on installed newer Ultralytics
+BOTSORT frame_rate constructor. Added signature-compatible construction, equivalent
+FPS-scaled lifetime, callable OSNet adapter converting xywh to xyxy; legacy
+inference protocol retained. Discovery now completes180frames with8 tracks;
+IDs3 and4 visually consistent in sampled frames, selected for shared reconstruction.
+Pending shared-scene GUI verification; do not claim completed multi-actor validation.
+
+Multi-actor milestone: fixed CLI shared-scene preparation pointing at absent
+runtime/python.exe; AMD now uses isolated interpreter, CUDA route unchanged.
+Fresh two-person GVHMR FP16 reconstruction + correction + prepared export now
+complete (retry reused cached image features). Full180-frame shared GUI scrub
+passed, IDs3 and4 visible separately when their takes overlap; no scene warnings
+or mesh errors, minimum estimated root separation2.70m (not ground truth).
+Sampled screenshots show same IDs on respective pedestrians. HandFlow/face off;
+no close-interaction/occlusion accuracy claim. Evidence work/multiactor-retry.log,
+position-multi-review.json, review-AMD-MultiActor-Walking-*.png. Both singleactor
+comparison clips rechecked with Follow Actor off; widened camera for walking.
+Final corrected shuffle Xrange26.53cm/netZ23.43cm; walking Xnet4.681m/Znet2.695m,
+Ynet11.85cm after contacts; floor warning remains. Shuffle left/right finger
+parameters exactly equal before/after. work/video-position-final-metrics.json.
+Final checks:122 scoped tests plus4 subtests passed (work/final-position-regressions.log).
+Actual GUI Apply Correction/prepared export tested Moving(no fit), Stationary(fit),
+Auto(fit), then restored Auto. work/video-position-modes.log. No standalone FBX
+import tested. Review opens shuffle comparison with Video Position on, drift off,
+Follow Actor off. Current limitations above remain; multi-actor improvement repairs
+runtime compatibility, not a new joint multi-person reconstruction model.

@@ -660,6 +660,11 @@ def run(project,emit,result):
         if smooth_hands:
             from .hand_smoothing import apply as smooth_hand_pose
             params=smooth_hand_pose(params,body,fps,options.get('hand_smoothing_ms',40))
+        position_report=None
+        if options.get('video_position'):
+            from .video_position import apply as position_from_video
+            params,position_report,position_sources=position_from_video(project,params,body,fps,options.get('position_camera','auto'))
+            sources.update(position_sources)
         if options.get('drift_correction'):
             from .drift_correction import apply as remove_drift
             params=remove_drift(params,fps,options.get('drift_strength',100))
@@ -714,6 +719,9 @@ def run(project,emit,result):
                 if options['body_contact'] and options['mode']!='flat':report['warning']=' '.join(filter(None,(report['warning'],WARNING)))
                 report['contact_revision']=contact_revision
                 if options.get('drift_correction'):report['drift_correction']=dict(code=sha256(Path(__file__).with_name('drift_correction.py')),strength=options.get('drift_strength',100),order='after smoothing, before contacts',trend_sigma_seconds=1.)
+                if position_report is not None:
+                    report['video_position']=position_report
+                    if not position_report['applied']:report['warning']=' '.join(filter(None,(report['warning'],position_report['reason'])))
                 if interaction_report is not None:report['hand_interaction']=interaction_report
                 if smooth_hands:
                     report['hand_smoothing']=dict(sigma_seconds=options.get('hand_smoothing_ms',40)/1000,

@@ -30,6 +30,8 @@ def correction_options(options=None):
         raise ValueError('Body smoothing strength must be 40, 60 or 80 ms.')
     hand_ms = options.get('hand_smoothing_ms',40)
     if hand_ms not in (40,60,80):raise ValueError('Hand smoothing strength must be 40, 60 or 80 ms.')
+    camera_mode=options.get('position_camera','auto')
+    if camera_mode not in ('auto','stationary','moving'):raise ValueError('Unknown Video Position camera mode')
     drift=float(options.get('drift_strength',100))
     if not math.isfinite(drift) or not 0<=drift<=100:raise ValueError('Drift correction strength must be between 0 and 100%.')
     mode=options.get('mode','flat')
@@ -46,6 +48,8 @@ def correction_options(options=None):
         raise ValueError('Pelvis height offset must be between -0.25 and +0.25 meters')
     return {'auto_floor': auto, 'floor': floor, 'preset': preset, 'pelvis_offset': pelvis, 'mode':mode, 'foot_lock':bool(options.get('foot_lock',True)), 'hand_lock':bool(options.get('hand_lock',False)),
             'body_contact':bool(options.get('body_contact',False)),
+            **({'video_position':True} if options.get('video_position',False) else {}),
+            **({'position_camera':camera_mode} if camera_mode!='auto' else {}),
             **({'drift_correction':True} if options.get('drift_correction',False) else {}),
             **({'drift_strength':drift} if drift!=100 else {}),
             **({'hand_smoothing':True} if options.get('hand_smoothing',False) else {}),
