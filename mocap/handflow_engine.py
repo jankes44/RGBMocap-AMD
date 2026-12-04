@@ -100,6 +100,7 @@ def infer(project,emit,n):
         hamer.load_state_dict(checkpoint['state_dict'],strict=True);del checkpoint;hamer.cuda()
     gc.collect()
     timings['image_model_loading']=time.monotonic()-phase;phase=time.monotonic()
+    observations=np.zeros((n,2,15,3,3),np.float32) if amd else None
     tokens=np.empty((n,2,512),np.float32);landmarks=np.zeros((n,2,21,2),np.float32)
     intrinsics=np.zeros((n,2,4),np.float32)
     with torch.inference_mode():empty=compressor(torch.zeros(1,1,192,1280,device='cuda')).cpu().numpy()[0,0]
@@ -115,11 +116,12 @@ def infer(project,emit,n):
                 captured.clear();prediction=hamer({'img':images[first:first+size]})
                 feature=captured[-1].flatten(2).transpose(1,2)
                 compressed=compressor(feature[None]).squeeze(0).cpu().numpy()
-                outputs.extend([(compressed[k],prediction['pred_cam'][k].cpu().numpy(),prediction['pred_keypoints_3d'][k].cpu().numpy()) for k in range(len(compressed))])
+                outputs.extend([(compressed[k],prediction['pred_cam'][k].cpu().numpy(),prediction['pred_keypoints_3d'][k].cpu().numpy(),prediction['pred_mano_params']['hand_pose'][k].cpu().numpy() if amd else None) for k in range(len(compressed))])
                 captured.clear();del prediction
             return outputs
         predictions=retry_cuda(predict,min(batch_limit,len(entries)),lambda size:None)
-        for (i,side,H,W,item),(token,pc,points) in zip(entries,predictions):
+        for (i,side,H,W,item),(token,pc,points,hand_pose) in zip(entries,predictions):
+            if amd:observations[i,side]=hand_pose.reshape(15,3,3)
             tokens[i,side]=token;center=item['box_center'];size=float(item['box_size']);scale=256/size
             cx=(float(K[0,2])-center[0])*scale+128;cy=(float(K[1,2])-center[1])*scale+128
             if side==0:cx=256-cx
@@ -183,6 +185,16 @@ def infer(project,emit,n):
             emit('progress',stage='handflow',current=side+1,total=2,message='HandFlow: refining finger motion over time')
     if not np.isfinite(rotations).all():raise ValueError('HandFlow produced invalid finger rotations.')
     timings['temporal_inference']=time.monotonic()-phase
+    detail={}
+    if amd:
+        from .hand_detail import refine,POLICY
+        import json
+        phase=time.monotonic()
+        mirror=np.diag([-1.,1.,1.]);observations[:,0]=mirror@observations[:,0]@mirror
+        fps=float(json.loads((project/'project.json').read_text(encoding='utf-8')).get('fps',30))
+        rotations=refine(rotations,observations,valid,scores,fps)
+        timings['visible_detail']=time.monotonic()-phase
+        detail=dict(finger_policy=POLICY,smoothing_sigma_seconds=.06,observed='HaMeR image pose; centered rotation smoothing; confidence blend')
     return rotations,valid,dict(fp32=feature_dtype=='fp32',feature_precision=feature_dtype,temporal_precision='fp32',timings=timings,seed=0,window=16,overlap=2,ode_steps=3,window_batch=wrapper.limit,
         crop_batch=batch_limit,seconds=time.monotonic()-started,body_and_wrists_unchanged=True,
-        missing='Temporal prediction; unavailable detections remain flagged',image_cache='Per-frame 512-D compressed tokens; no full-video image or patch cache')
+        **detail,missing='Temporal prediction; unavailable detections remain flagged',image_cache='Per-frame 512-D compressed tokens; no full-video image or patch cache')

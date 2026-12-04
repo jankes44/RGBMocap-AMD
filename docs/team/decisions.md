@@ -114,3 +114,21 @@ inference 156.203 -> 70.016s; total add-on/correction/preview 200.299 -> 117.246
 Full numerical comparison, finger-local FBX animation and GUI playback passed.
 Resolve yesterday's publication hold for operational adaptation; retain explicit
 limits on ground-truth finger quality and untested AMD hardware/clean installs.
+
+2026-12-04 user correction and HandFlow quality experiment: do not infer pose
+accuracy from whole-clip hand detection coverage. Source clip and captured
+intermediates show HaMeR recognizes the extended right fingers but temporal
+HandFlow curls them too early. Window overlap/ODE tuning did not solve this.
+Keep the image-detail hybrid in a private comparison project: it improves the
+reported pose but raises typical adjacent-frame movement. Do not silently ship
+it as a universal correction or claim the model is fixed. Existing production
+HandFlow, GVHMR body precision choices and original user project stay intact.
+
+2026-12-04 visible-detail integration approved after user reviewed the hybrid:
+use centered 60 ms SO(3) Gaussian smoothing of visible HaMeR observations within
+contiguous detection runs. Keep HandFlow weak/missing-observation fallback and
+body/wrists unchanged. 40/60/80 ms trials favor 60 ms as a compromise between
+jitter and gesture softening; measured curl threshold moves one 30 fps frame.
+This becomes AMD's optional HandFlow policy, explicitly documented, without a
+new model download or changing CUDA inference. Do not equate acceleration-change
+reductions with accuracy, and do not claim a universal sign-language solution.

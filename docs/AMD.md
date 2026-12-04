@@ -123,6 +123,17 @@ separate finger variant, with its own correction and FBX export. Turning it off
 selects the body-only result again. It defaults off for new AMD work because it
 adds processing time; saved selections are retained.
 
+On AMD, the HandFlow option preserves visible finger detail from HaMeR, with
+centered rotation smoothing (60 ms Gaussian width). Weak detections blend toward
+HandFlow; missing detections retain its temporal prediction. Smoothing does not
+cross missing detections and does not change GVHMR body or wrist motion. This
+reduces premature finger curling and jitter in the tested gesture clip, but
+detector confidence is not a guarantee of correct finger pose. Fast gestures can
+still be softened. The standard CUDA HandFlow path is unchanged.
+
+After updating, use **Reconstruct 3D** once to generate the new finger result;
+existing saved animation does not change merely by opening it.
+
 The tested RX 7600 profile uses FP16 HaMeR image features with FP32 hand-head,
 geometry and temporal inference. Other hardware retains FP32. HandFlow does not
 use experimental fast attention. Empty parameter initialization reduces its

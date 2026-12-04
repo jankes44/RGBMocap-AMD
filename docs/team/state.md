@@ -264,3 +264,74 @@ Final diff checks passed; the review project is opened in the GUI for the user.
 Publish only source, tests and docs. Private weights, work files and generated
 Ultralytics settings remain excluded. Further quality tuning should use footage
 with clearly visible fingers; current numerical agreement is not ground truth.
+
+## Sign-language finger-pose diagnosis — experiment (2026-12-04)
+User correctly identified an open right hand being reconstructed as a fist in
+Pexels 5907337, the "what / why" clip. Asymmetric hand coverage is expected:
+"why" uses one hand. Whole-clip detection coverage is not pose accuracy and
+must not be used to dismiss this failure.
+
+Actual working video and saved model intermediates inspected. At working frame
+156 (zero-based, 5.20 s), right detection is valid/high confidence and HaMeR's
+image-stage fingers are extended; HandFlow's temporal output curls them. The
+error exists before SMPL-X conversion/overlay. Larger temporal overlap (8/12)
+and more ODE steps (8) did not resolve it. Upstream demo uses the same standard
+temporal inference route. No evidence that this is the FP16 optimization defect.
+
+Private experiment projects/AMD-Sign-HandDetail-test retains smoothed HaMeR
+physical finger rotations on confident detections, blending to HandFlow on
+weaker detections and leaving missing observations unchanged. This is a hybrid
+experiment, not a pure HandFlow fix or production default. No production source
+changes. Original project preserved. Experimental cache identity is separate;
+Reconstruct 3D with current production code will replace the experimental hands.
+
+GUI frames 152/156/160 now show the open hand; later curl at 164/168 remains.
+Body/wrist tensors bit-identical; rotations valid; missing observations unchanged.
+Across detected right-hand pairs, mean/p95 rotation changes increased from
+2.05/7.07 to 3.28/12.35 degrees, while max fell from 97.63 to 43.93. These are
+motion magnitudes, not a complete jitter/accuracy measure. Broader quality and
+transition testing is required before selecting a default or publishing code.
+Correction/preview passed. exports/Sign-HandDetail-test.fbx imports in Blender
+4.5: 271 frames, 65 bones, all 30 finger bones animated. Private evidence:
+work/sign-handflow-diagnostics/, sign-why-detail.jpg, sign-detail-gui-*.png,
+sign-detail-verification.json, sign-detail-fbx-verification.json. Reproducers:
+work/diagnose_sign_handflow.py, replay_sign_handflow.py, test_sign_hand_detail.py,
+capture_sign_detail.py, verify_sign_detail.py. Next: evaluate full-clip visual
+jitter and detection transitions, test another clip, then decide an explicit
+visible-detail policy/UI option; preserve standard CUDA behavior.
+Playback validation of this private candidate also passed: 271 presented frames,
+zero video/bone/mesh frame offsets, no render errors; work/sign-detail-playback.json.
+
+## Visible finger detail and smoothing — integrated (2026-12-04)
+User reviewed the private hybrid and approved reducing its jitter and integrating
+it. Supersedes the experimental-only hold above. AMD HandFlow now retains HaMeR
+physical finger observations, mirrors the left hand, smooths rotations with a
+centered confidence-weighted Gaussian (sigma 60 ms), and blends weaker detections
+toward HandFlow. Missing frames retain HandFlow; no filtering crosses gaps. Both
+GVHMR precision choices use this optional checkbox; CUDA numerical path unchanged.
+Helper hash participates in inference, worker and saved-result freshness.
+Tooltip and AMD guide describe the hybrid, limitations and reconstruction step.
+
+Fresh normal GUI reconstruction passed in projects/AMD-Sign-HandDetail-Smooth.
+Active take: gvhmr/clips/ab81774f26c3e5 (do not inspect the copied parent take by
+mistake). 271 frames, 4m16.49s total including newly prepared video/body; hand
+inference 111.422s, smoothing only 0.141s. Original and first test preserved.
+Body/wrist tensors match the new GVHMR body source bit-for-bit. GUI frames
+152/156/160 retain extension; 164/168 retain the curl. Index middle-joint rotation
+at 156 is 12.70 degrees versus original HandFlow 97.43; at 168 it is 80.26.
+Compared with the first hybrid, detected-run mean angular acceleration changes
+fell 63.6% left / 60.6% right. This is a jitter proxy, not ground-truth accuracy.
+The 45-degree curl crossing shifts from frame 163 to 164 (33 ms). Wider sigma
+80 ms smooths more but softens gesture peaks more; use the tested 60 ms compromise.
+
+FBX exports/Sign-HandDetail-Smooth.fbx imported in Blender 4.5: 271 frames,
+65 bones, all 30 fingers animated. Evidence: work/sign-smooth-gui.json,
+sign-smooth-verification.json, sign-smooth-gui-*.png, sign-smooth-fbx-verification.json.
+Only this gesture clip has visual quality evidence for the new policy; tiny,
+blurred, occluded hands and fast gestures remain limitations. No new clean
+installation or second-GPU test. Relevant synthetic tests cover jitter/gesture
+retention, gap isolation, confidence fallback, mirrored hands, FPS consistency
+and invalid timing. Further clips should be assessed before stronger quality claims.
+Final checks: 79 scoped tests plus 42 subtests passed. Full-clip playback presented
+271 frames with zero video/bone/mesh offsets and no render errors; evidence
+work/sign-smooth-playback.json. Fresh run used Resource Safety ON.

@@ -21,6 +21,8 @@ def result_current(project,kind):
         record=json.loads((project/(kind+'_handflow.json')).read_text(encoding='utf-8'))
         if record['version']!=VERSION or file_stat(project/RESULTS[kind][0])!=record['output_stat']:return False
         if record['code_stat']!=file_stat(code_path()):return False
+        from .amd_runtime import enabled
+        if enabled() and record.get('detail_code')!=sha256(Path(__file__).with_name('hand_detail.py')):return False
         if not (project/(kind+'_sources.json')).is_file():return False
         from .motion_tools import result_is_current
         if not result_is_current(project,body_result(kind)):return False
@@ -46,7 +48,8 @@ def input_signature(project):
     from .amd_runtime import enabled
     if enabled():
         from .amd_handflow import precision
-        payload['amd']=dict(precision=precision(),attention='math',code=sha256(Path(__file__).with_name('amd_handflow.py')))
+        payload['amd']=dict(precision=precision(),attention='math',code=sha256(Path(__file__).with_name('amd_handflow.py')),
+            detail_code=sha256(Path(__file__).with_name('hand_detail.py')))
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest(),payload
 
 
@@ -110,13 +113,13 @@ def run(project,emit,result):
         if not all(torch.equal(params[k],v) for k,v in source.items() if k not in ('left_hand_pose','right_hand_pose')):
             raise ValueError('HandFlow changed body motion.')
         target=project/RESULTS[kind][0]
-        save_tensor({'smpl_params_global':params,'source':source_kind,'method':'HandFlow finger-only; body and wrists unchanged'},target)
+        save_tensor({'smpl_params_global':params,'source':source_kind,'method':('HaMeR visible detail + HandFlow fallback; body and wrists unchanged' if record.get('details',{}).get('finger_policy') else 'HandFlow finger-only; body and wrists unchanged')},target)
         if file_stat(project/filename)!=source_stamp:raise ValueError('Body source changed during HandFlow merge.')
         sources={filename:source_stamp,record['file']:record['stat'],'handflow_prediction.json':file_stat(cache),
                  **{k:v for k,v in payload['inputs'].items()}}
         atomic_json(project/(kind+'_sources.json'),sources)
         atomic_json(project/(kind+'_handflow.json'),dict(version=VERSION,output_stat=file_stat(target),code_stat=file_stat(code_path()),
-            models=payload['models'],fps=fps,frames=n,body_and_wrists_unchanged=True,physical_finger_rotations=True,
+            models=payload['models'],fps=fps,frames=n,detail_code=payload.get('amd',{}).get('detail_code'),body_and_wrists_unchanged=True,physical_finger_rotations=True,
             detection_coverage=valid.mean(0).tolist(),prediction_cached=cached,warning=' '.join(warnings)))
         # Existing manual foot timings remain meaningful: all body tensors above
         # are bit-identical. Copy valid edits only for a brand-new hand variant.

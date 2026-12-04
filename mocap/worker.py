@@ -60,7 +60,7 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
         sources.append(Path(__file__).with_name("footmr.py"))
         sources.append(ROOT / "third_party/FootMR/hmr4d/utils/preproc/vitpose_pytorch/src/vitpose_infer/model_builder.py")
     if stage=='handflow':
-        sources.extend(Path(__file__).with_name(n) for n in ('handflow.py','handflow_engine.py','hand_pose.py'))
+        sources.extend(Path(__file__).with_name(n) for n in ('handflow.py','handflow_engine.py','hand_pose.py','hand_detail.py'))
         sources.extend([ROOT/'third_party/HandFlow/utils/inference_utils.py',ROOT/'requirements-hand-windows.txt'])
     if stage == "correct":
         sources.append(Path(__file__).with_name('correction.py'))
