@@ -193,3 +193,16 @@ wrist correction switch. Implemented AMD handedness-aware assignment and robust
 wrist fusion, with optional extra hand/finger smoothing in Motion Correction.
 Do not treat lower angular jumps as proof of accurate signs. No power-level UI:
 prior crop/diffusion experiments did not demonstrate consistent improvement.
+
+
+### 2026-12-04: Image-guided overlap placement; face filter controls
+User clarified that stable wrong X poses are insufficient. Projection comparison
+showed GVHMR wrist spacing disagreeing with HaMeR wrist observations. Implemented
+bounded shoulder/elbow IK only around confident overlapping hand detections,
+retaining body-inferred depth and hand world orientation. No prescribed X pose,
+new depth model or collision solve. Earlier clip has no qualifying overlaps.
+Face capture has348/480 valid Hunchback frames; recovery after gaps is a separate
+failure from ordinary jitter. Added optional40/60/80ms centered face filtering,
+isolated-spike rejection and recovery blends, shared across preview and smoothed
+face exports. Raw captures remain untouched. Existing light filter remains with
+the option off. Do not equate smooth coefficients with accurate occluded speech.

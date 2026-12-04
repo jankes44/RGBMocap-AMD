@@ -3,10 +3,10 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 PARENTS = (-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19)
-POLICY = 'hamer-camera-wrists-v2'
+POLICY = 'hamer-camera-wrists-placement-v3'
 
 
-def save_observations(project, rotations, valid, confidence):
+def save_observations(project, rotations, valid, confidence, image_wrists=None, boxes=None):
     import os, uuid
     from pathlib import Path
     from .storage import atomic_json, sha256
@@ -14,7 +14,8 @@ def save_observations(project, rotations, valid, confidence):
     project = Path(project)
     name = 'hand-wrists-' + uuid.uuid4().hex[:12] + '.npz'
     temporary = project / (name + '.partial.npz')
-    np.savez(temporary, rotations=rotations, valid=valid, confidence=confidence)
+    extra={} if image_wrists is None else dict(image_wrists=image_wrists,boxes=boxes)
+    np.savez(temporary, rotations=rotations, valid=valid, confidence=confidence,**extra)
     os.replace(temporary, project / name)
     atomic_json(project / 'hand_wrists.json', dict(file=name, sha256=sha256(project/name),
         inputs={k:file_stat(project/k) for k in ('input.mp4','tracking.npz','gvhmr_keypoints.pt','camera.pt')},
@@ -44,7 +45,7 @@ def observations(project):
     return observed,valid,confidence,sources
 
 
-def apply(project, params, fps):
+def apply(project, params, fps, model=None):
     import torch
     from pathlib import Path
     from .storage import sha256
@@ -54,7 +55,19 @@ def apply(project, params, fps):
     world = Rotation.from_rotvec(original['smpl_params_global']['global_orient'].numpy()).as_matrix()
     camera = Rotation.from_rotvec(original['smpl_params_incam']['global_orient'].numpy()).as_matrix()
     output = refine(params,camera @ world.swapaxes(-1,-2),observed,valid,confidence,fps)
-    return output, sources, dict(policy=POLICY,code=sha256(Path(__file__)),fingers_unchanged=True,
+    record=__import__('json').loads((project/'hand_wrists.json').read_text(encoding='utf-8'))
+    with np.load(project/record['file']) as data:
+        if 'image_wrists' not in data:raise ValueError('Run Reconstruct 3D to update hand placement observations.')
+        uv,boxes=data['image_wrists'],data['boxes']
+    from .hand_placement import refine as place_hands
+    if model is None:
+        import smplx
+        from .models import BY_KEY
+        model=smplx.SMPLX(str(BY_KEY['smplx'].path),use_pca=False).eval()
+    K=torch.load(project/'camera.pt',map_location='cpu',weights_only=False)['K'].numpy()
+    if K.ndim==3:K=K[0]
+    output,placement=place_hands(output,model,camera@world.swapaxes(-1,-2),original['smpl_params_incam']['transl'].numpy(),K,uv,boxes,valid,confidence,fps)
+    return output, sources, dict(policy=POLICY,code=sha256(Path(__file__)),fingers_unchanged=True,placement=placement,
         order='HandFlow merge, before body smoothing and contact correction',detection_coverage=valid.mean(0).tolist())
 
 

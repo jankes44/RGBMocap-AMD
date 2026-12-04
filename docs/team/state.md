@@ -587,3 +587,53 @@ remain imperfect; no hand-contact/arm IK solver was added. A stale-source guard
 correctly rejected one sign export preparation when a validation source was
 updated concurrently; rerunning sequentially passed. No clean install or other
 GPU test performed for this follow-up.
+
+
+## Crossed-hand placement and face continuity (2026-12-04, verified locally)
+
+User clarified that flicker reduction did not fix the X pose or face glitches.
+Projected comparison of GUI151-164 showed incorrect GVHMR wrist spacing against
+HaMeR image observations. The pipeline already infers3D body/hand orientation;
+the old merge omitted hand-derived wrist position. New AMD overlap-only placement
+uses confident intersecting hand boxes and observed wrist pixels for bounded
+shoulder/elbow two-bone IK, preserving hand world orientation and finger tensors.
+It retains body-inferred depth; NOT a new depth estimator or hand collision solve.
+Hunchback adjusts159 frames, maximum requested camera-plane shift5.81cm; X pose
+visibly crosses in GUI153. Earlier sign qualifies for zero adjustments and its
+entire raw body/finger motion is exactly unchanged. Hunchback torso/legs/root/
+shape/fingers exact; wrist world change <0.00001deg. Maximum shoulder step remains
+~10deg, elbow~20deg across all480 frames. Evidence: placement-regression.json,
+xpose-{source,projections,placement-projections}.jpg and HandsFace screenshots.
+
+Fresh production AMD HandFlow inference/merge ran all480 Hunchback frames with
+new saved image-wrist observations (work/hands-face-fresh.log). Earlier271-frame
+sign reused its actual full diagnostic predictions through production merge;
+no claim of another fresh network pass for that clip. Original StableHands and
+older projects preserved. New projects: AMD-Hunchback-HandsFace, AMD-Sign-HandsFace.
+
+Face capture remains348/480 valid Hunchback frames and271/271 sign frames. Added
+optional Face Smoothing40/60/80ms + Apply Face below Track Face, defaultoff.
+Filters raw observations before existing light adaptive filtering, rejects
+isolated non-eye expression spikes / whole-face landmark warps, and eases
+reacquisition from the held expression. Eye expressions skip impulse rejection
+so blinks are not automatically discarded. Stored per source face archive in
+face_filter.json; playback key includes it. Raw captures unchanged. Preview,
+smoothed CSV/TXT and facial FBX share filtering/neutral calibration. Raw face
+export bypasses both filters as before; export tooltip documents the choice.
+
+Whole-clip facial coefficient-step norm maximum Hunchback25.33->8.34 at40ms
+(6.19 at60,5.04 at80); sign4.74->2.46 at40. These are control continuity metrics,
+not expression accuracy. Occluded faces can still be wrong or held; smoothing
+can soften speech/blinks. Evidence: face-stability-comparison.json and
+face-strength-comparison.json; preview/export values compared at every frame.
+
+Verified both GUI Apply Correction/preview exports and rendering every frame:
+480 Hunchback and271 sign at40ms hands/face; face GUI60/80/40 settings reloaded
+and generated finite full-sequence coefficients on each. No mesh errors.
+70 scoped tests passed. Actual Hunchback-HandsFace.fbx imported in Blender4.5:
+480 frames,65bones,30finger bones,103face controls. Every frame's facial weights
+matched prepared preview (<2.4e-7 error), bone matrices finite. Face CSV matches
+all480 preview frames (<5e-8 error). Evidence: work/*HandsFace-gui.json,
+hands-face-fbx-verification.json. New review projects saved with Track Face on,
+hands/face40ms, X-pose frame153. ExMR/GVHMR FP32 runtime behavior not rebenchmarked;
+CUDA hand placement stays unchanged. No new weights or dependencies required.

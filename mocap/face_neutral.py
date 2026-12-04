@@ -62,6 +62,8 @@ def expression_values(archive, slot, *, smooth, frames=None):
 
     values = archive.values[slot]
     if smooth:
+        from .face_filter import values as filter_values
+        values=filter_values(archive,slot,values)
         values = smooth_face_values(values, archive.valid[slot], float(archive.info['fps']), archive.channels)
     frames = neutral_frames(archive) if frames is None else frames
     frame = frames.get(archive.ids[slot])

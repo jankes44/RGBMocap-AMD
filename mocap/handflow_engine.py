@@ -1,4 +1,4 @@
-"""FP32 HandFlow inference, bounded images/windows, no body or wrist replacement."""
+"""Bounded HandFlow inference and observations; body merging is handled separately."""
 import contextlib,gc,io,json,os,sys,time
 from pathlib import Path
 
@@ -105,6 +105,7 @@ def infer(project,emit,n):
     timings['image_model_loading']=time.monotonic()-phase;phase=time.monotonic()
     observations=np.zeros((n,2,15,3,3),np.float32) if amd else None
     wrist_observations=np.zeros((n,2,3,3),np.float32) if amd else None
+    image_wrists=np.zeros((n,2,2),np.float32) if amd else None
     tokens=np.empty((n,2,512),np.float32);landmarks=np.zeros((n,2,21,2),np.float32)
     intrinsics=np.zeros((n,2,4),np.float32)
     with torch.inference_mode():empty=compressor(torch.zeros(1,1,192,1280,device='cuda')).cpu().numpy()[0,0]
@@ -137,6 +138,9 @@ def infer(project,emit,n):
             focal=config.EXTRA.FOCAL_LENGTH/config.MODEL.IMAGE_SIZE*max(W,H);bs=size*pc[0]+1e-9
             camera=np.array([2*(bc[0]-W/2)/bs+pc[1],2*(bc[1]-H/2)/bs+pc[2],2*focal/bs]);points=points+camera
             uv=points[:,:2]/points[:,2:]*focal+np.array([W/2,H/2]);uv=np.clip(uv/[W,H],0,1)*[W,H]
+            if amd:
+                image_wrists[i,side]=uv[0]
+                if side==0:image_wrists[i,side,0]=W-1-image_wrists[i,side,0]
             landmarks[i,side]=(uv-sourceK[:2,2])/np.array([sourceK[0,0],sourceK[1,1]])*intrinsics[i,side,:2]/256+intrinsics[i,side,2:]/256
     capture=cv2.VideoCapture(str(project/'input.mp4'))
     try:
@@ -202,7 +206,7 @@ def infer(project,emit,n):
         timings['visible_detail']=time.monotonic()-phase
         from .hand_wrists import save_observations
         wrist_observations[:,0]=mirror@wrist_observations[:,0]@mirror
-        save_observations(project,wrist_observations,valid,scores)
+        save_observations(project,wrist_observations,valid,scores,image_wrists,allboxes)
         detail=dict(finger_policy=POLICY,smoothing_sigma_seconds=.06,observed='HaMeR image pose; centered rotation smoothing; confidence blend')
     return rotations,valid,dict(fp32=feature_dtype=='fp32',feature_precision=feature_dtype,temporal_precision='fp32',timings=timings,seed=0,window=16,overlap=2,ode_steps=3,window_batch=wrapper.limit,
         crop_batch=batch_limit,seconds=time.monotonic()-started,body_and_wrists_unchanged=True,

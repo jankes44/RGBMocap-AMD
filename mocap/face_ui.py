@@ -53,10 +53,32 @@ class FaceWorkspace:
             raise ValueError('Select a person in the People list first.')
         return person
 
+    def apply_face_filter(self):
+        if self.busy or self.contact_saving:return
+        root=self.face_project()
+        if root is None:return
+        from .storage import atomic_json
+        from .face_filter import FILE
+        atomic_json(root/FILE,dict(enabled=self.face_smoothing.isChecked(),strength_ms=self.face_smoothing_strength.currentData()))
+        self._stream_frame=None
+        self.update_face_overlay(refresh=True)
+        self.status.setText('Face smoothing applied. Preview and smoothed face export use this setting.')
+
     def update_neutral_face_controls(self, archive):
         if not hasattr(self, 'set_neutral_face'):
             return
         ready = archive is not None and not self.busy and not self.contact_saving
+        if hasattr(self,'face_smoothing'):
+            root=self.face_project()
+            if root!=getattr(self,'_face_filter_root',None):
+                from .face_filter import settings
+                options=settings(root) if root is not None else dict(enabled=False,strength_ms=40)
+                self.face_smoothing.setChecked(options['enabled'])
+                self.face_smoothing_strength.setCurrentIndex(self.face_smoothing_strength.findData(options['strength_ms']))
+                self._face_filter_root=root
+            self.apply_face_smoothing.setEnabled(bool(ready))
+            self.face_smoothing.setEnabled(bool(ready))
+            self.face_smoothing_strength.setEnabled(bool(ready))
         try:
             person = self.neutral_face_person()
             ident = person['id']

@@ -312,3 +312,24 @@ The selected corrected preview and FBX export use the same filtered motion.
 
 Older HandFlow results need **Reconstruct 3D** once for the revised assignment
 and wrist policy. Original project files are not automatically regenerated.
+
+
+### Crossed-hand placement and face smoothing
+
+When detected hands overlap, AMD HandFlow also makes a bounded shoulder/elbow
+adjustment toward the hand model's image-space wrist positions. Finger poses and
+world-space hand orientation are retained. The adjustment keeps GVHMR's inferred
+depth; it is not a new depth estimator or a hand collision/contact solver. It can
+improve crossed wrists without forcing a predefined X gesture. A reconstruction
+updates older hand observations for this placement step.
+
+**Face Smoothing** sits below Track Face. Enable it, choose 40/60/80 ms and click
+**Apply Face**. It updates preview and smoothed facial exports without retracking
+or rerunning body correction. The setting belongs to the source face archive
+(shared by its actors). Default is off, preserving the existing light filter.
+The extra filter rejects isolated expression/landmark spikes and blends back
+from held expressions after detection gaps. Eye channels skip expression-spike
+rejection to retain genuine blinks; all channels receive the selected smoothing.
+Stronger filtering can soften speech and fast expressions. Occluded expressions
+may still be wrong or held. Keep **Smooth Face** checked in export to match
+preview; unchecking it deliberately exports the raw captured expressions.

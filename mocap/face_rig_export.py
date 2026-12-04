@@ -39,6 +39,8 @@ def attach(source, project, kind, row, transform, emit):
     inputs.track(BY_KEY['smplx'].path)
     calibration_path = root/'face_neutral.json'
     calibration_stamp = file_stat(calibration_path) if calibration_path.exists() else None
+    from .face_filter import settings as face_filter_settings
+    filter_settings=face_filter_settings(root)
     archive = prepare_archive(root)
     if archive.binding_type != 'smplx':
         raise ValueError('Facial rig FBX currently requires an SMPL-X source mesh.')
@@ -83,6 +85,7 @@ def attach(source, project, kind, row, transform, emit):
         (work/'face.json').write_text(json.dumps(dict(bones=info['names'],shapes=NAMES,fps=info['fps'])),encoding='utf-8')
         build(work,'face_rig_scene.py',emit,'save_fbx')
         inputs.verify()
+        if face_filter_settings(root)!=filter_settings:raise ValueError('Face smoothing changed during export; retry.')
         if (file_stat(calibration_path) if calibration_path.exists() else None) != calibration_stamp:
             raise ValueError('Neutral face calibration changed during export; retry.')
         if file_stat(capture)!=stamp:

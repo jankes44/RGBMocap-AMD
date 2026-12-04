@@ -23,6 +23,7 @@ def result_current(project,kind):
         if record['code_stat']!=file_stat(code_path()):return False
         from .amd_runtime import enabled
         if enabled() and record.get('detail_code')!=sha256(Path(__file__).with_name('hand_detail.py')):return False
+        if enabled() and record.get('placement_code')!=sha256(Path(__file__).with_name('hand_placement.py')):return False
         if enabled() and record.get('assignment_code')!=sha256(Path(__file__).with_name('hand_assignment.py')):return False
         if enabled() and record.get('wrist_code')!=sha256(Path(__file__).with_name('hand_wrists.py')):return False
         if not (project/(kind+'_sources.json')).is_file():return False
@@ -51,7 +52,7 @@ def input_signature(project):
     if enabled():
         from .amd_handflow import precision
         payload['amd']=dict(precision=precision(),attention='math',code=sha256(Path(__file__).with_name('amd_handflow.py')),
-            assignment_code=sha256(Path(__file__).with_name('hand_assignment.py')),detail_code=sha256(Path(__file__).with_name('hand_detail.py')),wrist_code=sha256(Path(__file__).with_name('hand_wrists.py')))
+            placement_code=sha256(Path(__file__).with_name('hand_placement.py')),assignment_code=sha256(Path(__file__).with_name('hand_assignment.py')),detail_code=sha256(Path(__file__).with_name('hand_detail.py')),wrist_code=sha256(Path(__file__).with_name('hand_wrists.py')))
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest(),payload
 
 
@@ -123,18 +124,18 @@ def run(project,emit,result):
         wrist_sources={};wrist_report=None
         if amd_enabled():
             from .hand_wrists import apply as refine_wrists
-            params,wrist_sources,wrist_report=refine_wrists(project,params,fps)
-            if not torch.equal(params['body_pose'][:,:57],source['body_pose'][:,:57]):
-                raise ValueError('Wrist refinement changed other body joints.')
+            params,wrist_sources,wrist_report=refine_wrists(project,params,fps,model=model)
+            if not torch.equal(params['body_pose'][:,:45],source['body_pose'][:,:45]):
+                raise ValueError('Hand placement changed torso or leg joints.')
         target=project/RESULTS[kind][0]
-        save_tensor({'smpl_params_global':params,'source':source_kind,'method':('HaMeR fingers/wrists + HandFlow finger fallback; other body joints unchanged' if record.get('details',{}).get('finger_policy') else 'HandFlow finger-only; body and wrists unchanged')},target)
+        save_tensor({'smpl_params_global':params,'source':source_kind,'method':('HaMeR fingers/wrists and overlap arm placement + HandFlow finger fallback; torso/legs unchanged' if record.get('details',{}).get('finger_policy') else 'HandFlow finger-only; body and wrists unchanged')},target)
         if file_stat(project/filename)!=source_stamp:raise ValueError('Body source changed during HandFlow merge.')
         sources={filename:source_stamp,record['file']:record['stat'],'handflow_prediction.json':file_stat(cache),
                  **{k:v for k,v in payload['inputs'].items()},**wrist_sources}
         atomic_json(project/(kind+'_sources.json'),sources)
         atomic_json(project/(kind+'_handflow.json'),dict(version=VERSION,output_stat=file_stat(target),code_stat=file_stat(code_path()),
-            models=payload['models'],fps=fps,frames=n,detail_code=payload.get('amd',{}).get('detail_code'),body_and_wrists_unchanged=not amd_enabled(),body_except_wrists_unchanged=True,wrist_refinement=wrist_report,
-            assignment_code=payload.get('amd',{}).get('assignment_code'),wrist_code=payload.get('amd',{}).get('wrist_code'),physical_finger_rotations=True,
+            models=payload['models'],fps=fps,frames=n,detail_code=payload.get('amd',{}).get('detail_code'),body_and_wrists_unchanged=not amd_enabled(),body_except_arms_unchanged=True,wrist_refinement=wrist_report,
+            placement_code=payload.get('amd',{}).get('placement_code'),assignment_code=payload.get('amd',{}).get('assignment_code'),wrist_code=payload.get('amd',{}).get('wrist_code'),physical_finger_rotations=True,
             detection_coverage=valid.mean(0).tolist(),prediction_cached=cached,warning=' '.join(warnings)))
         # Existing manual foot timings remain meaningful: root and leg tensors
         # are bit-identical. Copy valid edits only for a brand-new hand variant.
@@ -147,7 +148,7 @@ def run(project,emit,result):
                           body=body_ranges)
         written.append(kind)
     if input_signature(project)[0]!=signature:raise ValueError('HandFlow inputs changed during merge.')
-    atomic_json(project/'handflow_report.json',dict(results=written,cached=cached,frames=n,body_and_wrists_unchanged=not amd_enabled(),body_except_wrists_unchanged=True,wrist_refinement=wrist_report,
+    atomic_json(project/'handflow_report.json',dict(results=written,cached=cached,frames=n,body_and_wrists_unchanged=not amd_enabled(),body_except_arms_unchanged=True,wrist_refinement=wrist_report,
         detection_coverage=valid.mean(0).tolist(),details=record.get('details',{})))
     (project/'handflow_pending.json').unlink()
     # Small inference caches retain one committed generation. Never touch user inputs.

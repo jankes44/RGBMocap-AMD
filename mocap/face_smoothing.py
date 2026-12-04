@@ -91,6 +91,11 @@ def prepare_archive(root, cancelled=None):
     for slot, valid in enumerate(archive.valid):
         if cancelled is not None and cancelled():
             raise InterruptedError('Face smoothing cancelled.')
+        from .face_filter import settings, filter_values
+        options=settings(archive.root)
+        if options['enabled']:
+            archive.values[slot]=filter_values(archive.values[slot],valid,fps,options['strength_ms'],channels=archive.channels)
+            archive.offsets[slot]=filter_values(archive.offsets[slot],valid,fps,options['strength_ms'])
         archive.values[slot] = smooth_face_values(archive.values[slot], valid, fps,
                                                   archive.channels, cancelled=cancelled)
         archive.offsets[slot] = smooth_face_offsets(archive.offsets[slot], valid, fps,
