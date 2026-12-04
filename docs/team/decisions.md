@@ -141,3 +141,14 @@ verify both the official PyPI wheel and pinned executable. GUI contours are a
 preview, not facial mesh deformation or embedded FBX facial animation. State the
 need for a compatible facial rig/importer, and do not claim an external-engine
 import test from CSV validation alone.
+
+## 2026-12-04 — Animate the local SMPL-X face and export it
+User requested actual default-character facial deformation and export, with
+Blender available. Use native expression directions and jaw plus local eyelid
+shapes fitted to the existing face capture. Keep face capture, overlay, mesh
+animation and export switches distinct. Preserve body/finger motion and keep
+registered geometry out of source control. Generic FBX embeds shape keys using
+Blender; unsupported export combinations report errors. Native control names are
+not advertised as ARKit-52. A comparison showed the reported knee deformation
+already exists in the original preview, so do not modify leg poses as part of
+facial rig work. A separate upper-body-only policy remains future work.

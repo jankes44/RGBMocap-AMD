@@ -11,6 +11,8 @@ layout(std430,binding=0) readonly buffer Model { float model[]; };
 struct Vertex { vec4 position; vec4 normal; };
 layout(std430,binding=1) buffer Output { Vertex vertices[]; };
 layout(std430,binding=4) readonly buffer Frame { float pose[]; };
+layout(std430,binding=6) readonly buffer Facial { float facial[]; };
+uniform int faceEnabled;
 uniform int vertexCount;
 void main() {
     uint i=gl_GlobalInvocationID.x;
@@ -25,6 +27,7 @@ void main() {
         int o=n*21+k*n+int(3*i);
         p+=pose[880+k]*vec3(model[o],model[o+1],model[o+2]);
     }
+    if(faceEnabled!=0) p+=vec3(facial[3*i],facial[3*i+1],facial[3*i+2]);
     vec4 v=vec4(p,1);
     vec3 result=vec3(0);
     for (int j=0;j<55;j++) {
@@ -140,6 +143,9 @@ class MeshRenderer:
         self.offsets = owner.offsets if owner else self.buffer(asset["offsets"])
         self.neighbors = owner.neighbors if owner else self.buffer(asset["neighbors"])
         self.frame = self.buffer(1389*4)
+        self.face_buffer = self.buffer(np.zeros((self.vertex_count,3),np.float32))
+        self.face_key = None
+        self.face_enabled = False
         self.indices = owner.indices if owner else self.buffer(asset["faces"],QOpenGLBuffer.IndexBuffer)
         self.indices.bind()
         for index,b in enumerate((self.model,self.vertices,self.offsets,self.neighbors,self.frame)):
@@ -156,6 +162,20 @@ class MeshRenderer:
         self.frame_key = None
         self.check("load")
 
+    def set_face(self, delta, key):
+        enabled = delta is not None
+        if self.face_key == key and self.face_enabled == enabled:
+            return
+        if enabled:
+            value = np.ascontiguousarray(delta, dtype=np.float32)
+            if value.shape != (self.vertex_count,3) or not np.isfinite(value).all():
+                raise ValueError('Invalid facial mesh displacement')
+            self.face_buffer.bind()
+            self.face_buffer.write(0,value.tobytes(),value.nbytes)
+        self.face_key = key
+        self.face_enabled = enabled
+        self.frame_key = None
+
     def deform(self, frame, key):
         if key == self.frame_key:
             return
@@ -165,11 +185,14 @@ class MeshRenderer:
         self.check("frame upload")
         for index,b in enumerate((self.model,self.vertices,self.offsets,self.neighbors,self.frame)):
             self.gl.glBindBufferBase(0x90D2,index,b.bufferId())
+        self.gl.glBindBufferBase(0x90D2,6,self.face_buffer.bufferId())
         self.check("bind storage")
         for program in (self.skin,self.normals):
             program.bind()
             self.check("bind program")
             self.gl.glUniform1i(program.uniformLocation("vertexCount"),self.vertex_count)
+            if program is self.skin:
+                self.gl.glUniform1i(program.uniformLocation("faceEnabled"),int(self.face_enabled))
             self.check("uniform")
             self.gl.glDispatchCompute((self.vertex_count+63)//64,1,1)
             self.check("compute")

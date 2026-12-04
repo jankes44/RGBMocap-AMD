@@ -930,6 +930,8 @@ class MotionView(ViewportBase):
                 self.ensure_mesh_renderer(renderer_type)
                 self.mesh_renderer.load(self.mesh_asset)
                 if self.mesh_binding is not None:self.mesh_renderer.bind_skin(self.mesh_binding)
+                from .face_rig import apply as apply_face
+                apply_face(self,self.mesh_renderer,self.path.parent,index)
                 self.mesh_renderer.deform(self.mesh_frames[index],(str(self.path),id(self.mesh_frames),index))
                 self.mesh_renderer.draw(*self._paint_camera,self.width(),self.height(),
                     (self.body_color.redF(),self.body_color.greenF(),self.body_color.blueF()),
@@ -1011,6 +1013,8 @@ class MotionView(ViewportBase):
                         renderer=self.scene_renderers[take.ident]
                         renderer.load(take.asset)
                     mesh=take.arrays['mesh']
+                    from .face_rig import apply as apply_face
+                    apply_face(self,renderer,take.project,frame,take.ident)
                     renderer.deform(mesh[frame],(str(take.project),id(mesh),frame))
                     color=QColor(self.scene_colors.get(take.ident,'#b5b5b5'))
                     renderer.draw(*self._paint_camera,self.width(),self.height(),

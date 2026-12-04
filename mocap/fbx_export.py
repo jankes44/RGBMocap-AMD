@@ -39,9 +39,13 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
                     raise ValueError('UE5 Mannequin export uses the stock mannequin rest pose and axis settings.')
             mannequin_profiles = load_profiles()
         for i,row in enumerate(rows):
+            if row.get('face_rig') and profile_names[i] != 'generic':
+                raise ValueError('The source facial rig requires Generic FBX, not a mannequin target.')
             mannequin = mannequin_profiles[row['ue5_target']] if profile_names[i] == 'ue5_mannequin' else None
             skin = skin_for(row['ue5_target']) if mannequin is not None and row.get('ue5_include_mesh', False) else None
             project=Path(row['project']);kind=row['kind'];target=Path(row['target'])
+            if row.get('face_rig') and (is_project(project) or is_first_person_take(project)):
+                raise ValueError('Facial Rig Mesh currently requires a full-body SMPL-X take.')
             source=selected_export(project,kind)
             if source is None or source.resolve()!=Path(row['source']).resolve():
                 raise ValueError('Selected target motion changed. Prepare Preview and export again.')
@@ -144,6 +148,9 @@ def run(request, emit=lambda *a, **k:None, *, align_floor=True):
                           transform=transform,progress=progress,
                           rig_name=row.get('rig_name','SourceAnimation'),prepend_tpose=row.get('prepend_tpose',False),
                           symmetric_bind=symmetric,rest_pose=row.get('fbx_rest_pose'))
+                    if row.get('face_rig'):
+                        from .face_rig_export import attach
+                        attach(temporary,project,kind,row,transform,emit)
             finally:frames._mmap.close()
         for work in compatibility_dirs:
             build(work,'fbx_compatibility_scene.py',emit,'save_fbx')

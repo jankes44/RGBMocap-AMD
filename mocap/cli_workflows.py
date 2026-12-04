@@ -569,7 +569,9 @@ def export(args, report):
         raise ValueError('The UE5 Mannequin profile uses the stock rest pose and axis settings.')
     if not ue5 and (args.ue5_target or args.in_place or args.include_mesh):
         raise ValueError('Choose --fbx-profile ue5_mannequin to set mannequin options.')
-    options = dict(format=fmt, fbx_profile=args.fbx_profile, export_face=bool(args.face),
+    if args.face_rig and (fmt!='fbx' or ue5):
+        raise ValueError('--face-rig requires Generic FBX.')
+    options = dict(format=fmt, fbx_profile=args.fbx_profile, export_face=bool(args.face), face_rig=args.face_rig,
                    face_format=args.face or 'txt', smooth_face=not args.raw_face,
                    bvh_profile=args.bvh_profile or 'generic', animate_camera=not args.no_camera_animation,
                    fbx_compatibility=args.fbx_compatibility,

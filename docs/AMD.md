@@ -153,12 +153,30 @@ rerunning body or finger inference. The first use automatically downloads the
 hash-pinned MediaPipe packages and model into a separate cache; it does not
 replace packages in the AMD environment. Later captures reuse that runtime.
 
-Enable **Face Overlay** to see animated facial contours on the preview mesh.
-This overlay does not deform the mesh's face. Use **Export Face** in the export
-dialog to save RGB MoCap Face TXT or Unreal Live Link Face CSV beside the body
-and finger FBX. Applying those expressions to a character requires a compatible
-facial rig and import workflow; they are not embedded facial animation in the
-standard FBX. Keep **Smooth Face** on for the tested playback/export filtering.
+Enable **Animate Face** (on by default) to deform the default SMPL-X character's
+face from the saved capture. **Face Overlay** separately displays contour lines.
+Neither changes the saved body or finger motion. Disable Animate Face to restore
+the original mesh. This local rig uses 100 native expression shapes plus jaw and
+two eyelid controls; it fits captured landmarks and is an approximate expression
+reconstruction, not a fully calibrated production facial rig. It adds no teeth,
+tongue or iris assets. Unseen body parts still use the body model's predictions.
+
+In **Generic FBX** export, enable **Export Face** and **Facial Rig Mesh** to include
+the skinned character and its 103 animated shape keys. Keep **Smooth Face** on.
+Turn off armature-only **FBX Compatibility** and the inserted reference frame.
+Other target rigs, BVH and Blender bundle export do not support this option.
+Without Facial Rig Mesh, Export Face still writes TXT or Live Link CSV sidecars.
+The facial shapes use native names, not an ARKit-52 retargeting convention.
+
+Facial mesh export requires Blender (tested with 4.5 LTS). The managed runtime,
+standard Blender 4.5 installation and PATH are discovered automatically. For a
+custom location, set `RGBMOCAP_BLENDER` to `blender.exe`, or set
+`blender_executable` in local `config/local.json`. Registered model geometry and
+generated exports stay local; redistribution remains subject to model terms.
+FBX reimport in Blender preserved all 271 frames, body/finger bones and 103 facial
+controls in the signing test. The exported skinned body does not bake every
+per-frame SMPL-X pose corrective. Other applications and multiple actors have
+not been validated for this new mesh export.
 
 The tested 9-second signing clip captured all 271 working frames in 10.09 seconds
 on the CPU after setup. Mouth and blink channels varied, and both export formats

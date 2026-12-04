@@ -305,7 +305,7 @@ class ModelWorkspace:
     def workspace_view(self):
         from .video import frame_time
         info=self.info or {'fps':30.}
-        return dict(track_face=self.track_face.isChecked(),
+        return dict(track_face=self.track_face.isChecked(),animate_face=self.face_animation.isChecked(),
             camera_background=self.camera_tools.background_options(),source_time=self.source_offset+frame_time(info,self.slider.value()),
             trim_time=[self.source_offset+frame_time(info,index) for index in (self.slider.clip_in,self.slider.clip_out)],
             camera={**{key:np.asarray(getattr(self.motion_view,key)).tolist()
@@ -343,6 +343,7 @@ class ModelWorkspace:
             frame=frame_at_time(self.info,view.get('source_time',self.source_offset)-self.source_offset)
             self.slider.setValue(max(0,min(self.slider.maximum(),frame)))
             self.seek(self.slider.value())
+        self.face_animation.setChecked(view.get('animate_face',True))
         if view.get('camera'):
             self._workspace_camera=view['camera']
             self.restore_workspace_camera()

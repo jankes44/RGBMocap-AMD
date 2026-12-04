@@ -101,4 +101,8 @@ def prepare_archive(root, cancelled=None):
             archive.offsets[slot] -= archive.offsets[slot, frame].copy()
     archive.values.setflags(write=False)
     archive.offsets.setflags(write=False)
+    from .amd_runtime import enabled
+    if enabled():
+        from .face_rig import prepare
+        prepare(archive)
     return archive

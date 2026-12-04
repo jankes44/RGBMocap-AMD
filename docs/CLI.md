@@ -130,6 +130,11 @@ Camera centers, body motion, and the source camera files stay unchanged.
   export. Facial export and Unreal streaming use smoothed curves by
   default. `export --raw-face` selects raw curves. The export result lists
   face files and reports any face-export errors alongside saved body files.
+  The AMD adaptation also supports `export --face-rig` for Generic FBX: include
+  the local SMPL-X mesh and 103 animated facial shape keys using Blender 4.5.
+  It requires saved face capture and excludes compatibility mode and prepended
+  reference frames. Add `--face livelink_csv` if a separate sidecar is also wanted.
+  See [AMD facial rig details and limitations](AMD.md#face-capture-alongside-body-and-fingers).
 - `character` retargets one take to an FBX, VRM or PMX character. The output
   extension selects FBX or, for a PMX character, VMD. For VMD, use
   `--vmd-placement origin` to center the start and keep travel, or

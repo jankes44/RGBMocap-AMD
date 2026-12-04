@@ -10,12 +10,14 @@ struct Vertex { vec4 position; vec4 normal; };
 layout(std430,binding=1) buffer Output { Vertex vertices[]; };
 layout(std430,binding=4) readonly buffer Frame { float pose[]; };
 layout(std430,binding=5) readonly buffer Binding { float bindData[]; };
+layout(std430,binding=6) readonly buffer Facial { float facial[]; };
+uniform int faceEnabled;
 uniform int vertexCount;
 void main() {
  uint i=gl_GlobalInvocationID.x;
  if(i>=uint(vertexCount)) return;
  int n=vertexCount*3;
- vec3 delta=vec3(0);
+ vec3 delta=faceEnabled!=0 ? vec3(facial[3*i],facial[3*i+1],facial[3*i+2]) : vec3(0);
  for(int k=0;k<486;k++) {
   int o=n*21+k*n+int(3*i);
   delta+=pose[880+k]*vec3(model[o],model[o+1],model[o+2]);

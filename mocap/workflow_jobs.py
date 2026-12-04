@@ -79,8 +79,12 @@ def export_row(project, kind, source, target, name, options, *, people_root=None
     row = dict(project=str(project), kind=kind, source=str(source), target=str(target))
     row.update(rig_name=name, prepend_tpose=options.get('prepend_tpose', False),
                export_face=options.get('export_face', False), face_format=options.get('face_format', 'txt'),
-               smooth_face=options.get('smooth_face', False), bvh_profile=options.get('bvh_profile', 'generic'))
+               smooth_face=options.get('smooth_face', False), face_rig=options.get('face_rig', False), bvh_profile=options.get('bvh_profile', 'generic'))
     fmt = options.get('format', 'fbx')
+    if row['face_rig'] and (fmt != 'fbx' or options.get('fbx_profile', 'generic') != 'generic'):
+        raise ValueError('Facial Rig Mesh requires Generic FBX export.')
+    if row['face_rig'] and (options.get('fbx_compatibility') or options.get('prepend_tpose')):
+        raise ValueError('Facial Rig Mesh requires FBX Compatibility and the inserted reference frame to be off.')
     if fmt == 'fbx':
         if options.get('fbx_compatibility', False):
             row['fbx_compatibility'] = True

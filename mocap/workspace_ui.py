@@ -267,6 +267,13 @@ def build_workspace(w):
     w.face_overlay.setToolTip(tooltip_text('Show tracked facial landmarks on the motion mesh. Display only.'))
     w.face_overlay.toggled.connect(w.render_changed)
     motion_header.addWidget(w.face_overlay)
+    w.face_animation=QCheckBox("Animate Face")
+    w.face_animation.setChecked(True)
+    w.face_animation.setToolTip("Deform the SMPL-X face using saved facial capture. Does not change body or finger motion.")
+    w.face_animation.toggled.connect(w.render_changed)
+    from .amd_runtime import enabled as amd_face_enabled
+    w.face_animation.setVisible(amd_face_enabled())
+    motion_header.addWidget(w.face_animation)
     w.view_choice = QComboBox()
     w.view_choice.setToolTip(tooltip_text('Choose a viewing direction. This changes the camera, not the motion.'))
     w.view_choice.addItems(["Perspective", "Front", "Back", "Right", "Left", "Top", "Bottom", "Camera Preview"])

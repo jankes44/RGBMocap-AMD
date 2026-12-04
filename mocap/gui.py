@@ -912,6 +912,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
     def render_changed(self):
         self.motion_view.show_bones=self.bone_overlay.isChecked()
         self.motion_view.show_faces=self.face_overlay.isChecked()
+        self.motion_view.animate_face=self.face_animation.isChecked()
         self.motion_view.update()
         if hasattr(self,'camera_tools'):self.camera_tools.canvas.update()
 

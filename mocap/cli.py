@@ -94,6 +94,7 @@ def parser():
     exp.add_argument('--whole-scene', action='store_true', help='MAMMA native Blender scene.')
     exp.add_argument('--face', choices=('txt','livelink_csv'))
     exp.add_argument('--raw-face', action='store_true')
+    exp.add_argument('--face-rig', action='store_true', help='Include the SMPL-X facial mesh and animated shape keys in Generic FBX.')
     exp.add_argument('--no-camera-animation', action='store_true')
     camera_refinement_flag(exp, 'Override background refinement for the animated Blender camera (FlowHMR / ExMR).')
     outputs = exp.add_mutually_exclusive_group(required=True)

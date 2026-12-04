@@ -371,3 +371,35 @@ with face overlay showed zero video/body/mesh frame offsets and no render errors
 (work/face-playback.json); facial channel/sample alignment was checked separately
 against export values. Overview saved at frame 89 (2.93s), with Track Face and
 Face Overlay on, to inspect body, fingers and expression together.
+
+## Facial mesh rig — verified locally (2026-12-04)
+Supersedes the previous static-preview limitation. AMD Animate Face deforms the
+SMPL-X preview using 100 native expression directions plus jaw and two custom
+blink shapes, fitted to the existing smoothed capture. Face Overlay remains
+separate. No body/finger inference or stored tensors changed. Disabling restores
+the original mesh; reverse seeking is deterministic. Shape geometry is derived
+locally from the registered model, never bundled in Git.
+
+Generic FBX has optional Export Face > Facial Rig Mesh, using Blender 4.5 to attach
+103 animated shape keys to the unchanged captured skeleton. Other formats/target
+rigs, armature-only compatibility and prepended reference frames fail explicitly.
+Local config blender_executable points to the existing sibling installation's
+runtime_character/blender.exe; it is not a public machine-specific default.
+
+Evidence: work/face-rig-gpu-verification.json: maximum CPU/GPU delta error
+1.73e-7 m; 5,559 unaffected vertices bit-identical; toggle and reverse-seek passed.
+work/face-rig-playback.json: 271 presented frames, 27.61 effective FPS, zero
+video/mesh offsets, no render errors, ~715 MiB peak process RAM. Export/reimport
+work/face-rig-fbx-verification.json: 271 frames, 65 bones, 103 facial controls;
+max body/finger matrix difference 2.26e-5, facial coefficient difference 8.04e-6.
+Local review files exports/Sign-FacialRig.fbx and Sign-FacialRig.blend.
+
+User noticed twisted knee in rendered export. Independent original preview
+geometry rendered at the same frame has the same deformation (work/native-face-rig/
+original-full.png vs export-full.png); facial animation is not its cause. Lower
+body is unseen in this clip, so lower-body poses have no visual evidence. We did
+not silently replace these captured poses with a neutral stance. Exported skinned
+body approximates the preview: per-frame native body pose correctives are not
+baked. No teeth/tongue/iris assets, no external-engine or multi-actor rig test.
+The fit metric is not a facial accuracy guarantee. Scoped regressions currently
+64 tests plus 46 subtests passed; synthetic fixtures contain no licensed geometry.
