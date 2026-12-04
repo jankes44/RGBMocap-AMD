@@ -120,3 +120,6 @@ third_party/**/.git/
 !/prebuilt/motion-correction-amd/_motion_correction.cp312-win_amd64.pyd
 /*.lnk
 /third_party/InstantHMR/
+
+# Generated upstream hand-detector settings (not model assets).
+/third_party/HandFlow/Ultralytics/

@@ -192,8 +192,8 @@ def stage_settings(args, state, corrected):
         choices.update({k:v for k,v in defaults.get('gvhmr_options', {}).items() if k in choices and type(v) is bool})
         choices.update(previous)
         choices.update({key: getattr(args,key) for key in choices if getattr(args,key) is not None})
-        if amd_enabled() and any(choices.values()):
-            raise ValueError('AMD GVHMR currently supports body motion only. Disable HTD, FootMR and HandFlow.')
+        if amd_enabled() and (choices['htd'] or choices['footmr']):
+            raise ValueError('HTD and FootMR are not adapted to AMD. HandFlow is supported.')
         return MOTION_TOOLS[model].stages(refine=choices['htd'], footmr=choices['footmr'],
                                          handflow=choices['handflow'], correction=corrected), result_kind(correction=corrected, **choices), None
     flow = None

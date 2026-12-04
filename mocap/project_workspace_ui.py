@@ -121,7 +121,7 @@ class ModelWorkspace:
 
     def restore_workspace_settings(self,settings):
         from .motion_tools import result_options,has_handflow,result_kind
-        gvhmr=self.model_choice.currentData()=='gvhmr'
+        gvhmr=self.model_choice.currentData() in ('gvhmr','gvhmr_fp32')
         from .amd_runtime import enabled as amd_enabled
         refine=gvhmr and not amd_enabled()
         kind=settings.get('result',result_kind(refine,refine,True,refine))
@@ -177,7 +177,7 @@ class ModelWorkspace:
 
         settings = self.workspace_settings()
         settings['prompthmr_options']['camera'] = self.prompthmr_camera.currentData()
-        if self._selected_tool == 'gvhmr':
+        if self._selected_tool in ('gvhmr','gvhmr_fp32'):
             htd, footmr, handflow = (control.isChecked() for control in
                                      (self.htd_refine, self.footmr_refine, self.handflow_refine))
         else:
@@ -240,7 +240,7 @@ class ModelWorkspace:
                     if key in values and self.default_option_text(getattr(self, name), key, values[key]) is not None:
                         groups[group][key] = values[key]
         from .amd_runtime import enabled as amd_enabled
-        if amd_enabled():groups['gvhmr_options'] = dict(htd=False, footmr=False, handflow=False)
+        if amd_enabled():groups['gvhmr_options'] = dict(htd=False, footmr=False, handflow=groups['gvhmr_options'].get('handflow',False))
         return dict(groups,track_face=start.get('track_face') is True)
 
     def with_default_groups(self, settings, model):
@@ -250,7 +250,7 @@ class ModelWorkspace:
         # Saved project groups and preview selections take precedence.
         settings = {**settings, **{group: defaults[group] for group in PROJECT_DEFAULT_GROUPS
                                    if not isinstance(settings.get(group), dict)}}
-        if model == 'gvhmr' and 'result' not in settings and defaults['gvhmr_options']:
+        if model in ('gvhmr','gvhmr_fp32') and 'result' not in settings and defaults['gvhmr_options']:
             from .motion_tools import result_kind
             options = {**GVHMR_DEFAULTS, **defaults['gvhmr_options']}
             settings['result'] = result_kind(options['htd'], options['footmr'], True, options['handflow'])
@@ -274,6 +274,7 @@ class ModelWorkspace:
                 self.camera_tools.restore_background({})
                 from .amd_runtime import default_refinements
                 self._tool_refinement['gvhmr'] = default_refinements()
+                self._tool_refinement['gvhmr_fp32'] = default_refinements()
                 self.restore_prompthmr_options({'people': self.prompthmr_people.value()})
                 self.mamma_vggt_opt.setChecked(DEFAULT_ENABLED)
                 self.restore_track_face(False)
@@ -288,8 +289,9 @@ class ModelWorkspace:
         })
         options = {**GVHMR_DEFAULTS, **defaults['gvhmr_options']}
         self._tool_refinement['gvhmr'] = (options['htd'], options['footmr'], True, options['handflow'])
+        self._tool_refinement['gvhmr_fp32'] = self._tool_refinement['gvhmr']
         settings = self.workspace_settings()
-        if self._selected_tool == 'gvhmr':
+        if self._selected_tool in ('gvhmr','gvhmr_fp32'):
             settings['result'] = result_kind(options['htd'], options['footmr'],
                                              self.motion_correction.isChecked(), options['handflow'])
         for group in PROJECT_DEFAULT_GROUPS:

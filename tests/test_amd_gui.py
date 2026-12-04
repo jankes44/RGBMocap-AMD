@@ -31,7 +31,7 @@ def test_amd_defaults_and_unsupported_correction(monkeypatch,window):
     assert not window.motion_correction.isEnabled()
     assert not window.htd_refine.isEnabled()
     assert not window.footmr_refine.isEnabled()
-    assert not window.handflow_refine.isEnabled()
+    assert window.handflow_refine.isEnabled()
     # Loading a saved moving-camera project must not silently change its setting.
     window.exmr_camera.setCurrentIndex(1)
     apply(window)
@@ -60,7 +60,7 @@ def test_amd_rejects_optional_cuda_route(monkeypatch):
 
 def test_gui_utility_workers_use_amd(monkeypatch):
     monkeypatch.setenv('RGB_MOCAP_BACKEND','rocm')
-    for stage in ('diagnose','save_project','save_fbx','features','gvhmr','gvhmr_batch'):
+    for stage in ('diagnose','save_project','save_fbx','features','gvhmr','gvhmr_batch','handflow'):
         command=worker_command(stage)
         assert '.venv-amd' in command[0]
         assert command[-1]==stage
@@ -87,7 +87,7 @@ def test_real_amd_window_switches_without_optional_refinements(monkeypatch, tmp_
     (tmp_path/'config').mkdir()
     (tmp_path/'config/local.json').write_text(json.dumps({
         'motion_model': 'flowhmr',
-        'default_settings': {'gvhmr_options': dict(htd=True, footmr=True, handflow=True)}}))
+        'default_settings': {'gvhmr_options': dict(htd=True, footmr=True, handflow=False)}}))
     w = MainWindow()
     try:
         assert {w.model_choice.itemData(i) for i in range(w.model_choice.count())} == {'exmr', 'gvhmr', 'gvhmr_fp32', 'instanthmr'}
@@ -98,7 +98,8 @@ def test_real_amd_window_switches_without_optional_refinements(monkeypatch, tmp_
         w.model_choice.setCurrentIndex(w.model_choice.findData('gvhmr'))
         assert w.model_choice.currentData() == 'gvhmr'
         assert w.selected_result() == 'corrected_initial'
-        assert not any(c.isChecked() or c.isEnabled() for c in (w.htd_refine,w.footmr_refine,w.handflow_refine))
+        assert not any(c.isChecked() or c.isEnabled() for c in (w.htd_refine,w.footmr_refine))
+        assert w.handflow_refine.isEnabled() and not w.handflow_refine.isChecked()
         w.model_choice.setCurrentIndex(w.model_choice.findData('exmr'))
         assert w.selected_result() == 'corrected_initial'
         for key in ('gvhmr_fp32','instanthmr','gvhmr','exmr'):
@@ -127,5 +128,52 @@ def test_amd_cli_body_defaults_and_explicit_refinement_rejection(monkeypatch):
     assert result == 'corrected_initial'
     assert 'gvhmr' in stages and not {'refine', 'footmr', 'handflow'} & set(stages)
     args.htd = True
-    with pytest.raises(ValueError, match='body motion only'):
+    with pytest.raises(ValueError, match='HTD and FootMR'):
         stage_settings(args, {}, True)
+
+
+@pytest.mark.parametrize('model', ['gvhmr', 'gvhmr_fp32'])
+def test_amd_cli_handflow_schedules_fingers_and_correction(monkeypatch, model):
+    from mocap.cli import parser
+    from mocap.cli_workflows import stage_settings
+    monkeypatch.setenv('RGB_MOCAP_BACKEND', 'rocm')
+    monkeypatch.setattr('mocap.cli_workflows.saved', lambda name: None)
+    args = parser().parse_args(['reconstruct', 'clip.mp4', '--model', model, '--handflow'])
+    stages, result, _ = stage_settings(args, {}, True)
+    assert result == 'corrected_handflow_initial'
+    assert stages.index('gvhmr') < stages.index('handflow') < stages.index('correct')
+    assert not {'refine', 'footmr'} & set(stages)
+
+
+def test_amd_gui_handflow_saved_for_both_precisions(monkeypatch, tmp_path, window):
+    import json
+    from mocap import paths, project_workspace
+    from mocap.gui import MainWindow
+    monkeypatch.setenv('RGB_MOCAP_BACKEND', 'rocm')
+    monkeypatch.setattr(paths, 'HOME', tmp_path)
+    (tmp_path/'config').mkdir()
+    (tmp_path/'config/local.json').write_text(json.dumps({
+        'default_settings': {'gvhmr_options': dict(htd=False, footmr=False, handflow=True)}}))
+    w=MainWindow()
+    try:
+        root=project_workspace.create(tmp_path/'hands',None,
+            dict(path=str(tmp_path/'missing.mp4'),duration=1,fps=30,frames=30),'gvhmr')
+        assert w.open_workspace(root)
+        for model in ('gvhmr','gvhmr_fp32'):
+            w.model_choice.setCurrentIndex(w.model_choice.findData(model))
+            assert w.handflow_refine.isEnabled()
+            assert w.handflow_refine.isChecked()
+            assert w.selected_result()=='corrected_handflow_initial'
+            # Exercise the actual Reconstruct button's scheduling, without inference.
+            queued=[]
+            w.save_correction_options=lambda:None
+            w.input_jobs=lambda stages,**kwargs:queued.append((stages,kwargs))
+            w.run_full()
+            assert 'handflow' in queued[0][0]
+            assert queued[0][1]['result']=='corrected_handflow_initial'
+        w.model_choice.setCurrentIndex(w.model_choice.findData('exmr'))
+        assert w.selected_result()=='corrected_initial'
+        w.model_choice.setCurrentIndex(w.model_choice.findData('gvhmr'))
+        assert w.handflow_refine.isChecked()
+    finally:
+        w.close();w.deleteLater();QApplication.instance().processEvents()

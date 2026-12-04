@@ -18,7 +18,7 @@ class MotionTool:
         if self.key == 'flowhmr':
             return [*self.reconstruction, *(('correct',) if correction else ()), 'flow_export']
         return [*self.reconstruction, *(self.refinement if refine else ()), *(('footmr',) if footmr and self.key == 'gvhmr' else ()),
-                *(("handflow",) if handflow and self.key == 'gvhmr' else ()),
+                *(("handflow",) if handflow and self.key in ('gvhmr','gvhmr_fp32') else ()),
                 *(("correct",) if correction else ()), "export"]
 
 

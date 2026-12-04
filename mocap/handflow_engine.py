@@ -28,16 +28,23 @@ def infer(project,emit,n):
     from .paths import UPSTREAM,COMPAT,MODELS
     from .models import BY_KEY
     from .compute_policy import retry_cuda
+    from .amd_runtime import enabled as amd_enabled
+    amd=amd_enabled()
+    if amd:
+        from .amd_handflow import checkpoint as load_checkpoint
+    else:
+        load_checkpoint=lambda path:torch.load(path,map_location='cpu',weights_only=False)
     os.environ['PYOPENGL_PLATFORM']='win32'
     os.environ['WANDB_MODE']='disabled'
-    os.environ['YOLO_CONFIG_DIR']=str(MODELS/'handflow/settings')
+    settings=MODELS/'handflow/settings';settings.mkdir(parents=True,exist_ok=True)
+    os.environ['YOLO_CONFIG_DIR']=str(settings)
     # Only pinned/checksummed official weights enter this worker. Upstream
     # Ultralytics 8.2 uses torch.load without the post-2.6 explicit argument.
     os.environ['TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD']='1'
     torch.manual_seed(0);np.random.seed(0)
     torch.backends.cuda.matmul.allow_tf32=False;torch.backends.cudnn.allow_tf32=False
     root=activate('HandFlow');sys.path.insert(0,str(UPSTREAM/'HaMeR'));sys.path.insert(0,str(COMPAT))
-    started=time.monotonic()
+    started=time.monotonic();timings={};feature_dtype='fp32'
     with np.load(project/'tracking.npz') as tracking:actors=tracking['boxes']
     wrists=torch.load(project/'gvhmr_keypoints.pt',map_location='cpu',weights_only=False).numpy()[:,[9,10]]
     K=torch.load(project/'camera.pt',map_location='cpu',weights_only=False)['K'].numpy()
@@ -58,6 +65,7 @@ def infer(project,emit,n):
             if i%30==0:emit('progress',stage='handflow',current=i,total=n,message='HandFlow: detecting this actor\'s hands')
     finally:capture.release()
     del detector,prediction,image;gc.collect();torch.cuda.empty_cache()
+    timings['detection']=time.monotonic()-started;phase=time.monotonic()
     from omegaconf import OmegaConf
     from yacs.config import CfgNode
     from model.feature_extractors.image_refiner import FrameCompressor
@@ -66,18 +74,32 @@ def infer(project,emit,n):
     os.environ['HAMER_CKPT']=str(BY_KEY['hand_hamer'].path)
     # Compress each frame immediately; never cache gigabytes of patch tokens.
     compressor=FrameCompressor(512,input_dim=1280,num_heads=16,num_layers=8).eval()
-    state=torch.load(BY_KEY['handflow'].path,map_location='cpu',weights_only=False)
+    state=load_checkpoint(BY_KEY['handflow'].path)
     state=state.get('module',state);state={k.removeprefix('module.'):v for k,v in state.items()}
     compressor.load_state_dict({k.removeprefix('frame_compressor.'):v for k,v in state.items() if k.startswith('frame_compressor.')},strict=True)
     del state;gc.collect();compressor.cuda()
     from hamer.models import HAMER
-    from hamer.datasets.vitdet_dataset import ViTDetDataset
+    if amd:
+        from .amd_handflow import crop_dataset
+        ViTDetDataset=crop_dataset()
+    else:
+        from hamer.datasets.vitdet_dataset import ViTDetDataset
     config=CfgNode.load_cfg(BY_KEY['hand_config'].path.read_text(encoding='utf-8'))
     config.MANO.MODEL_PATH=str(BY_KEY['mano_right'].path.parent);config.MANO.MEAN_PARAMS=str(BY_KEY['hand_mean'].path)
+    if amd:
+        from .amd_handflow import mano_directory
+        config.MANO.MODEL_PATH=str(mano_directory())
     config.MODEL.BBOX_SHAPE=[192,256];config.MODEL.BACKBONE.pop('PRETRAINED_WEIGHTS',None)
-    hamer=HAMER(config,init_renderer=False).eval()
-    checkpoint=torch.load(BY_KEY['hand_hamer'].path,map_location='cpu',weights_only=False)
-    hamer.load_state_dict(checkpoint['state_dict'],strict=True);del checkpoint;gc.collect();hamer.cuda()
+    if amd:
+        from .amd_handflow import load_hamer,feature_precision
+        hamer=load_hamer(lambda:HAMER(config,init_renderer=False),BY_KEY['hand_hamer'].path)
+        feature_dtype=feature_precision(hamer)
+    else:
+        hamer=HAMER(config,init_renderer=False).eval()
+        checkpoint=load_checkpoint(BY_KEY['hand_hamer'].path)
+        hamer.load_state_dict(checkpoint['state_dict'],strict=True);del checkpoint;hamer.cuda()
+    gc.collect()
+    timings['image_model_loading']=time.monotonic()-phase;phase=time.monotonic()
     tokens=np.empty((n,2,512),np.float32);landmarks=np.zeros((n,2,21,2),np.float32)
     intrinsics=np.zeros((n,2,4),np.float32)
     with torch.inference_mode():empty=compressor(torch.zeros(1,1,192,1280,device='cuda')).cpu().numpy()[0,0]
@@ -127,12 +149,14 @@ def infer(project,emit,n):
     del hamer,compressor,pending;gc.collect();torch.cuda.empty_cache()
     # Cached image tokens bypass the frozen image encoder. Do not allocate a
     # second unused HaMeR copy while loading the official temporal denoiser.
+    timings['image_features']=time.monotonic()-phase;phase=time.monotonic()
     import model.flow_matching.denoiser as architecture
     architecture.HaMeRBackbone=lambda **kwargs:torch.nn.Identity()
     model=architecture.HandPoseDenoiser(cfg).eval()
-    state=torch.load(BY_KEY['handflow'].path,map_location='cpu',weights_only=False);state=state.get('module',state)
+    state=load_checkpoint(BY_KEY['handflow'].path);state=state.get('module',state)
     state={k.removeprefix('module.'):v for k,v in state.items() if not k.removeprefix('module.').startswith('hamer_backbone.')}
     model.load_state_dict(state,strict=True);del state;gc.collect();model.cuda()
+    timings['temporal_model_loading']=time.monotonic()-phase;phase=time.monotonic()
     from utils.inference_utils import split_sequence_into_windows,run_fm_inference_with_overlap
     class WindowBatches(torch.nn.Module):
         def __init__(self):super().__init__();self.network=model;self.limit=16
@@ -158,6 +182,7 @@ def infer(project,emit,n):
             rotations[:,side]=r
             emit('progress',stage='handflow',current=side+1,total=2,message='HandFlow: refining finger motion over time')
     if not np.isfinite(rotations).all():raise ValueError('HandFlow produced invalid finger rotations.')
-    return rotations,valid,dict(fp32=True,seed=0,window=16,overlap=2,ode_steps=3,window_batch=wrapper.limit,
+    timings['temporal_inference']=time.monotonic()-phase
+    return rotations,valid,dict(fp32=feature_dtype=='fp32',feature_precision=feature_dtype,temporal_precision='fp32',timings=timings,seed=0,window=16,overlap=2,ode_steps=3,window_batch=wrapper.limit,
         crop_batch=batch_limit,seconds=time.monotonic()-started,body_and_wrists_unchanged=True,
         missing='Temporal prediction; unavailable detections remain flagged',image_cache='Per-frame 512-D compressed tokens; no full-video image or patch cache')

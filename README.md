@@ -1,6 +1,6 @@
 # RGBMocap-AMD
 
-Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.com/toyxyz/toyxyz_RGBMocap), supporting **ExMR**, **GVHMR FP16 / FP32 body motion** and **InstantHMR**.
+Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.com/toyxyz/toyxyz_RGBMocap), supporting **ExMR**, **GVHMR FP16 / FP32 with optional HandFlow fingers** and **InstantHMR**.
 
 ## Install on Windows
 
@@ -16,7 +16,9 @@ Experimental native Windows AMD adaptation of [toyxyz/RGBMocap](https://github.c
    Use **Download All** for public weights. Both need registered **SMPL-X Neutral**.
    ExMR additionally needs **MANO** and approved **SAM 3D Body** files; import
    those through the corresponding rows. GVHMR body mode does not need them,
-   but does not track fingers. Setup does not grant access to restricted data.
+   but does not track fingers. Optional **HandFlow** adds finger tracking to either
+   GVHMR choice; enable its checkbox, download its public models and import
+   registered MANO. Setup does not grant access to restricted data.
 5. Use **File > Open Video**, **Reconstruct 3D**, then **File > Export**.
 
 [Detailed AMD setup, models, troubleshooting and validation](docs/AMD.md).

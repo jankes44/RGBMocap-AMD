@@ -199,3 +199,46 @@ out-of-frame feet fall back to the original geometric checks. Native FBX again
 passed 127 bones/448 frames, maximum joint-position error 2.883 micrometres.
 The timing difference from 85.917s is desktop run variation, not a claimed
 speed optimization of the contact change. See the InstantHMR guide for limits.
+
+
+## Optional HandFlow on GVHMR (2026-12-04)
+
+RX 7600 / 8 GB, Ryzen 5 5500, 16 GB RAM. Same 448-frame, 14.93-second
+clip. These measurements **reuse the existing GVHMR body result**; they do not
+include fresh body inference, setup/downloads or the separate FBX export.
+
+| HandFlow path | Finger inference | Add-on + correction + preview |
+| --- | ---: | ---: |
+| FP32 baseline with empty parameter loading | 156.203 s | 200.299 s |
+| FP16 image backbone + bounded checkpoint loading | 70.016 s | 117.246 s |
+
+Finger inference fell by 55%; the complete additional GUI work fell by 41%.
+Final phase times: detection 22.438s, image-model loading 10.968s, image encoding
+33.203s, temporal loading 1.938s, temporal inference 1.469s. These are individual
+desktop runs, not guarantees. The optimized full run started with 3.18 GiB RAM
+free and passed with Resource Safety ON. Earlier unbounded loading stopped at
+low RAM; the new loader releases mapped checkpoint pages in groups of 16 tensors.
+
+Short 32-frame comparisons including model loading: FP32 25.842s; FP16 batch 8
+18.003s; FP16 batch 4 27.685s; FP16 batch 1 27.425s. Experimental SDPA fast
+backends allowed: FP16 17.731s, BF16 17.962s. This did not establish a meaningful
+fast-attention benefit, so HandFlow keeps math attention. Short trials preceded
+the final bounded loader; compare the paired full runs above for delivered speed.
+
+Production uses FP16 only in HaMeR's image backbone on the tested RX 7600 profile.
+The hand head, feature compressor, geometry and temporal denoiser remain FP32.
+Other hardware retains FP32. HandFlow is optional and defaults off on new AMD
+work, independently of whether GVHMR body features use FP16 or FP32.
+
+Full-clip FP16 versus FP32 finger rotations: mean 0.0116 degrees, p95 0.0300,
+maximum 0.3427. Detection masks identical (left 92.4%, right 99.3% coverage).
+Body, wrists, identity and root tensors are bit-identical before correction.
+This measures numerical agreement, not motion-capture accuracy or sign-language
+quality. Small, blurred or hidden hands can still be estimated incorrectly.
+
+GUI reconstruction/correction passed. FBX reimport in Blender verified 65 bones,
+448 frames and all 30 finger bones animated relative to their parents. Playback
+had zero video/bone/mesh frame offsets and no render errors. Updated AMD setup
+verification passed GPU operations and all model imports. User workspaces and
+registered model files were preserved; no fresh clean-folder install was repeated
+specifically for this HandFlow update.

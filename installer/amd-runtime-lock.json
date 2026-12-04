@@ -339,6 +339,14 @@
       "bytes": 1476908
     },
     {
+      "name": "lazy-loader",
+      "version": "0.6",
+      "url": "https://files.pythonhosted.org/packages/23/93/4e45e37f26c820216704b36b8e67cc55c490a7abd287a78a26a2c0e21386/lazy_loader-0.6-py3-none-any.whl",
+      "filename": "lazy_loader-0.6-py3-none-any.whl",
+      "sha256": "77253be3391b06124a0e16105bd663b6c54470af1a9ca8e1cf026f38d58ed056",
+      "bytes": 8791
+    },
+    {
       "name": "lightning-utilities",
       "version": "0.15.3",
       "url": "https://files.pythonhosted.org/packages/25/f4/ead6e0e37209b07c9baa3e984ccdb0348ca370b77cea3aaea8ddbb097e00/lightning_utilities-0.15.3-py3-none-any.whl",
@@ -675,6 +683,14 @@
       "bytes": 341380
     },
     {
+      "name": "scikit-image",
+      "version": "0.24.0",
+      "url": "https://files.pythonhosted.org/packages/d9/17/b561823143eb931de0f82fed03ae128ef954a9641309602ea0901c357f95/scikit_image-0.24.0-cp312-cp312-win_amd64.whl",
+      "filename": "scikit_image-0.24.0-cp312-cp312-win_amd64.whl",
+      "sha256": "82ab903afa60b2da1da2e6f0c8c65e7c8868c60a869464c41971da929b3e82bc",
+      "bytes": 12949363
+    },
+    {
       "name": "scipy",
       "version": "1.15.2",
       "url": "https://files.pythonhosted.org/packages/f5/6f/e6e5aff77ea2a48dd96808bb51d7450875af154ee7cbe72188afb0b37929/scipy-1.15.2-cp312-cp312-win_amd64.whl",
@@ -739,6 +755,14 @@
       "bytes": 7734
     },
     {
+      "name": "tifffile",
+      "version": "2025.5.10",
+      "url": "https://files.pythonhosted.org/packages/5d/06/bd0a6097da704a7a7c34a94cfd771c3ea3c2f405dd214e790d22c93f6be1/tifffile-2025.5.10-py3-none-any.whl",
+      "filename": "tifffile-2025.5.10-py3-none-any.whl",
+      "sha256": "e37147123c0542d67bc37ba5cdd67e12ea6fbe6e86c52bee037a9eb6a064e5ad",
+      "bytes": 226533
+    },
+    {
       "name": "timm",
       "version": "0.9.12",
       "url": "https://files.pythonhosted.org/packages/01/a5/eeb717242343d9ca34e7de554a6c08d96a0cfc7005ece4f847b1753581a6/timm-0.9.12-py3-none-any.whl",
@@ -753,6 +777,14 @@
       "filename": "torch-2.15.0+rocm10.2.0-cp312-cp312-win_amd64.whl",
       "sha256": "d00bdcd0847f2108245656e3476fde6710ab4507071a68ac714023c59bd5fe12",
       "bytes": 117629153
+    },
+    {
+      "name": "torchdiffeq",
+      "version": "0.2.5",
+      "filename": "torchdiffeq-0.2.5-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/b9/35/537f64f2d0b3cfebaae0f903b4e3a3b239abcc99d0f73cb15b9cee9b8212/torchdiffeq-0.2.5-py3-none-any.whl",
+      "sha256": "aa1db4bed13bd04952f28a53cdf4336d1ab60417c1d9698d7a239fec1cf2bcf8",
+      "bytes": 32902
     },
     {
       "name": "torchmetrics",

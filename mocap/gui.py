@@ -844,7 +844,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         previous=getattr(self,'_selected_tool','gvhmr')
         choices=getattr(self,'_tool_refinement',{'gvhmr':default_refinements()})
         if previous!=tool.key:
-            if previous=='gvhmr':choices['gvhmr']=(self.htd_refine.isChecked(),self.footmr_refine.isChecked(),self.motion_correction.isChecked(),self.handflow_refine.isChecked())
+            if previous in ('gvhmr','gvhmr_fp32'):choices[previous]=(self.htd_refine.isChecked(),self.footmr_refine.isChecked(),self.motion_correction.isChecked(),self.handflow_refine.isChecked())
             else:choices[previous]=(False,False,self.motion_correction.isChecked(),False)
             values=choices.get(tool.key,default_refinements(tool.key))
             for control,value in zip((self.htd_refine,self.footmr_refine,self.motion_correction,self.handflow_refine),values):
@@ -870,7 +870,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.htd_refine.setVisible(bool(tool.refinement))
         self.refine_description.setVisible(bool(tool.refinement))
         self.footmr_refine.setVisible(tool.key == "gvhmr")
-        self.handflow_refine.setVisible(tool.key == "gvhmr")
+        self.handflow_refine.setVisible(tool.key in ('gvhmr','gvhmr_fp32'))
         self.footmr_description.setVisible(tool.key == "gvhmr")
         if not tool.refinement:
             self.refine_preview_note.hide()
@@ -886,7 +886,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
 
     def selected_result(self, correction=None):
         if self.model_choice.currentData()=="vidihand2":return "initial"
-        gvhmr=self.model_choice.currentData()=='gvhmr'
+        gvhmr=self.model_choice.currentData() in ('gvhmr','gvhmr_fp32')
         return result_kind(gvhmr and self.htd_refine.isChecked(),gvhmr and self.footmr_refine.isChecked(),
             self.motion_correction.isChecked() if correction is None else correction,
             handflow=gvhmr and self.handflow_refine.isChecked())
@@ -1470,7 +1470,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         foot = tool.key=='gvhmr' and self.footmr_refine.isChecked()
         correction=self.motion_correction.isChecked()
         if correction:self.save_correction_options()
-        hand=tool.key=='gvhmr' and self.handflow_refine.isChecked()
+        hand=tool.key in ('gvhmr','gvhmr_fp32') and self.handflow_refine.isChecked()
         self.input_jobs(tool.stages(refine, foot,correction,handflow=hand), result=result_kind(refine, foot,correction,handflow=hand))
 
     def save_correction_options(self):

@@ -207,7 +207,7 @@ Shared correction API gained optional image evidence; other pipelines pass None
 and retain numerical behavior. Its code fingerprint invalidates old prepared
 correction caches, so comparison copies were refreshed successfully with normal
 Apply Correction/preview, without rerunning inference. User originals preserved.
-Optional HTD/FootMR/HandFlow remain unavailable on AMD and labels state this.
+Optional HTD/FootMR remain unavailable on AMD; HandFlow adaptation is in progress below.
 Instant setup retry passed pinned fit2 DirectML smoke; fresh Windows optional
 setup is unverified. Only RX 7600 has end-to-end hardware evidence.
 
@@ -216,3 +216,51 @@ ExMR, GVHMR FP16 and GVHMR FP32 refreshed joints and rotations are numerically
 identical to their pre-change results (maximum difference exactly zero). Evidence:
 work/contact-fix-other-model-regression.json. Final staged review and publication
 use the standing user authorization; keep the comparison workspace for review.
+
+
+## HandFlow AMD adaptation — verified locally (2026-12-04)
+User resumed the paused task and prioritized usable finger-tracking speed/RAM.
+Optional HandFlow now works on both GVHMR precision choices (default off on AMD).
+HTD/FootMR remain disabled; CUDA behavior is preserved. GUI selection, saved
+choices, worker routing, CLI scheduling and setup imports include HandFlow.
+Four pinned dependencies added (scikit-image/lazy-loader/tifffile/torchdiffeq).
+Official HandFlow/stats/detector downloads hash verified. Existing registered
+MANO uses the ExMR array conversion without modifying its source.
+
+Measured FP32 full baseline: HandFlow 156.203s, cached-body GUI add-on/correction/
+preview 200.299s. Production candidate: 70.016s / 117.246s, starting with 3.18 GiB
+RAM free, Resource Safety ON. HaMeR backbone FP16, other computation FP32;
+batch 8 with OOM reduction, math attention. Short batch/precision experiments
+and phase timings: ../AMD_PERFORMANCE.md. Experimental fast kernels showed too
+little benefit to enable here. No claim of fresh full-body runtime from these
+cached-body measurements.
+
+Initial attempts hit RAM safety while loading HaMeR. Final loader constructs
+empty parameters while retaining real CPU constants/buffers, validates all
+checkpoint keys/shapes, transfers mmap groups of 16 tensors to GPU and releases
+each mapping. Actual full run now passes. Preserve safety, strict loading and
+hardware-specific precision fallback. Cache identity includes actual precision
+and helper code hash. Inference-only crop import bypasses training WebDataset.
+
+Full-clip finger difference from FP32: mean 0.0116 degrees, p95 0.0300, max 0.3427;
+detection masks identical (92.4% left, 99.3% right). Body/wrist/identity/root
+source tensors bit-identical. No ground truth: this verifies numerical
+agreement, not finger accuracy. GUI correction passed. FBX imported in Blender:
+65 bones, 448 frames, all 30 finger bones animated in parent-local coordinates.
+Playback zero video/bone/mesh offsets, no render errors. 53 scoped regression
+tests passed; updated setup verification passed GPU math/NMS and model imports.
+No fresh clean-folder installation repeated for this update.
+
+Review workspace: projects/AMD-GVHMR-HandFlow; export:
+exports/GVHMR-HandFlow.fbx. Original user workspace untouched. Private evidence:
+work/handflow-gui.json, handflow-final-comparison.json, handflow-fbx-verification.json,
+handflow-playback.json/png, handflow-final-tests.log, handflow-setup-verification.json.
+FP32 baseline preserved in work/handflow-full-fp32. Final scripts:
+work/verify_handflow_gui.py, compare_handflow_final.py, verify_handflow_fbx.py.
+Old work/benchmark_handflow.py predates production precision defaults; adapt
+before reusing, otherwise its fp32 option would be downcast by production code.
+
+Final diff checks passed; the review project is opened in the GUI for the user.
+Publish only source, tests and docs. Private weights, work files and generated
+Ultralytics settings remain excluded. Further quality tuning should use footage
+with clearly visible fingers; current numerical agreement is not ground truth.

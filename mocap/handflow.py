@@ -43,6 +43,10 @@ def input_signature(project):
         runtime={k:version(k) for k in ('torch','ultralytics','timm')},
         code=[sha256(Path(__file__).with_name('handflow_engine.py')),
               sha256(UPSTREAM/'HandFlow/utils/inference_utils.py')])
+    from .amd_runtime import enabled
+    if enabled():
+        from .amd_handflow import precision
+        payload['amd']=dict(precision=precision(),attention='math',code=sha256(Path(__file__).with_name('amd_handflow.py')))
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest(),payload
 
 

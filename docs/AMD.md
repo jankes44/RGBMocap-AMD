@@ -103,17 +103,37 @@ small hash-pinned GVHMR inference support files separately from checkpoints.
 This AMD route uses a static camera. FP16 uses mixed-precision ViTPose/HMR2
 features on the tested RX 7600 profile, keeping temporal inference and CPU
 decoding FP32. FP32 retains the original feature precision. Other untested
-hardware profiles retain FP32 even with the FP16 choice. **HTD Refine**,
-**FootMR** and **HandFlow** are disabled because those add-ons are not adapted.
-It estimates body motion without articulated finger tracking. **Motion
-Correction**, preview and export remain available. ExMR remains the option with
-hand-feature reconstruction. Do not interpret fewer stages as a guaranteed
-speed or quality improvement on every clip.
+hardware profiles retain FP32 even with the FP16 choice. **HTD Refine** and
+**FootMR** remain disabled because those add-ons are not adapted. **Motion
+Correction**, preview and export remain available.
 
-The disabled checkboxes are optional add-ons: HTD performs temporal refinement,
-FootMR refines feet/ankles, and HandFlow estimates articulated fingers. Their
-labels say "not available on AMD". They are separate from Motion Correction,
-which remains available.
+### Optional HandFlow finger tracking
+
+Update and rerun **Setup_AMD.cmd**, choose **GVHMR FP16** or **GVHMR FP32**,
+then tick **HandFlow** and use **Model Manager > Download All** for its missing
+weights. Import the registered **MANO Right** file if it is not already ready.
+HandFlow also needs HaMeR, its configuration/mean parameters, the hand detector,
+and HandFlow weights/statistics. Setup installs the pinned inference packages;
+no separate training runtime is needed.
+
+Click **Reconstruct 3D** to add fingers. The checkbox selects the corresponding
+preview/export; ticking it alone does not run inference. Existing body results
+are reused when current. HandFlow retains GVHMR body/wrist tensors and writes a
+separate finger variant, with its own correction and FBX export. Turning it off
+selects the body-only result again. It defaults off for new AMD work because it
+adds processing time; saved selections are retained.
+
+The tested RX 7600 profile uses FP16 HaMeR image features with FP32 hand-head,
+geometry and temporal inference. Other hardware retains FP32. HandFlow does not
+use experimental fast attention. Empty parameter initialization reduces its
+checkpoint-loading RAM peak; Resource Safety and OOM batch recovery remain on.
+See [measured performance](AMD_PERFORMANCE.md). Finger estimates can still be
+wrong when hands are small, blurred or hidden; this is not validated sign-language
+capture.
+
+The disabled HTD and FootMR checkboxes refer to temporal body refinement and
+feet/ankle refinement, respectively. Neither is required for HandFlow or Motion
+Correction.
 
 ## Troubleshooting and updates
 

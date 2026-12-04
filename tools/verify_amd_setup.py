@@ -75,8 +75,12 @@ def verify():
         "from hmr4d.utils.preproc.vitpose import VitPoseExtractor; "
         "from hmr4d.utils.preproc.vitfeat_extractor import Extractor; "
         "from hmr4d.model.gvhmr.gvhmr_pl_demo import DemoPL"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, '-X', 'utf8', '-c',
+        "from mocap.engines import activate; activate('HandFlow'); "
+        "from mocap.amd_handflow import crop_dataset; crop_dataset(); "
+        "import model.flow_matching.denoiser; import utils.inference_utils"], cwd=ROOT, check=True)
     result.update(passed=True, tests=['fp32/fp16 matmul', 'convolution', 'attention',
-        'GPU NMS', 'native correction import', 'FFmpeg/ffprobe', 'GUI/ExMR/GVHMR imports'],
+        'GPU NMS', 'native correction import', 'FFmpeg/ffprobe', 'GUI/ExMR/GVHMR/HandFlow imports'],
         python=sys.version.split()[0], torchvision=str(torchvision.__version__),
         model_inference_tested=False)
     return result

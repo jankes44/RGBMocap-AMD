@@ -26,7 +26,7 @@ def download_progress(callback):
 
 def main():
     stage=sys.argv[1] if len(sys.argv)>1 else ''
-    if stage in ('exmr_batch', 'exmr_preprocess', 'exmr_features', 'exmr'):
+    if stage in ('exmr_batch', 'exmr_preprocess', 'exmr_features', 'exmr', 'handflow'):
         from .amd_runtime import enabled
         if enabled():
             from .compute_policy import configure_worker_cpu

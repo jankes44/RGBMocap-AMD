@@ -94,3 +94,23 @@ Paired fixed-window metrics, synthetic safeguards, fresh full GUI reconstruction
 and FBX roundtrip support this fix. The earlier quality-publication hold is
 resolved for this defect; publish as experimental with residual pose/occlusion
 limits, not as ground-truth-quality capture.
+
+
+2026-12-03 HandFlow adaptation, paused by user before final validation:
+Keep HandFlow optional on GVHMR FP16/FP32, default off for new AMD work.
+Preserve body/wrist tensors and separate finger/corrected results. Prefer measured
+FP16 image backbone + batch 8; leave head/temporal/geometry FP32 and experimental
+attention off because the short trial showed little added benefit. Empty
+initialization plus chunked mmap checkpoint transfer addresses RAM pressure
+without disabling Resource Safety. Full FP32 GUI baseline passed; optimized
+candidate full run was interrupted at user's request. Do not publish readiness
+claims until full optimized run, FBX and playback validation complete.
+
+
+2026-12-04 HandFlow resumed and verified: full optimized GUI run passed with only
+3.18 GiB available RAM at startup, Resource Safety ON. Retain the chunked loader,
+FP16 image backbone/batch 8, FP32 remaining stages and math attention. Finger
+inference 156.203 -> 70.016s; total add-on/correction/preview 200.299 -> 117.246s.
+Full numerical comparison, finger-local FBX animation and GUI playback passed.
+Resolve yesterday's publication hold for operational adaptation; retain explicit
+limits on ground-truth finger quality and untested AMD hardware/clean installs.
