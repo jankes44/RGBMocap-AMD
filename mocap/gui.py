@@ -758,6 +758,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.handflow_refine.setEnabled(not self.busy)
         self.motion_correction.setEnabled(not self.busy)
         self.correction_controls.setEnabled(not self.busy and self.motion_correction.isChecked())
+        from .amd_runtime import enabled as amd_enabled
+        self.body_smoothing.setVisible(amd_enabled() and tool.key in ('gvhmr','gvhmr_fp32','exmr'))
         flat=self.correction_mode.currentData()=='flat'
         self.auto_floor.setEnabled(not self.busy and flat)
         self.floor_height.setEnabled(not self.busy and flat and not self.auto_floor.isChecked())
@@ -1488,6 +1490,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         from .correction_settings import correction_options
         return correction_options({'auto_floor':self.auto_floor.isChecked(),'floor':self.floor_height.value(),
                                    'mode':self.correction_mode.currentData(),'foot_lock':self.foot_lock.isChecked(),'hand_lock':self.hand_lock.isChecked(),'body_contact':self.body_contact.isChecked(),
+                                   'body_smoothing':self.body_smoothing.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32','exmr'),
                                    'preset':self.correction_preset.currentData(),'pelvis_offset':self.pelvis_offset.value()})
 
     def update_correction_description(self):
@@ -1505,12 +1508,13 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
     def restore_correction_options(self, options):
         from .correction_settings import correction_options
         options=correction_options(options)
-        controls=(self.correction_mode,self.correction_preset,self.auto_floor,self.floor_height,self.pelvis_offset,self.foot_lock,self.hand_lock,self.body_contact)
+        controls=(self.correction_mode,self.correction_preset,self.auto_floor,self.floor_height,self.pelvis_offset,self.foot_lock,self.hand_lock,self.body_contact,self.body_smoothing)
         for control in controls:control.blockSignals(True)
         try:
             self.correction_preset.setCurrentIndex(self.correction_preset.findData(options['preset']))
             self.correction_mode.setCurrentIndex(self.correction_mode.findData(options['mode']))
             self.foot_lock.setChecked(options['foot_lock']);self.hand_lock.setChecked(options['hand_lock']);self.body_contact.setChecked(options['body_contact'])
+            self.body_smoothing.setChecked(options.get('body_smoothing',False))
             self.auto_floor.setChecked(options['auto_floor']);self.floor_height.setValue(options['floor'])
             self.pelvis_offset.setValue(options['pelvis_offset'])
         finally:

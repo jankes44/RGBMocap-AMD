@@ -162,6 +162,10 @@ def result_is_current(project, kind, ignore_contacts=False):
             state=json.loads((project/'project.json').read_text(encoding="utf-8"))
             from .correction_settings import correction_options,effective_options
             if correction_options(report.get('options',{}))!=effective_options(project,state):return False
+            if report.get('options',{}).get('body_smoothing'):
+                from .storage import sha256
+                from pathlib import Path
+                if report.get('body_smoothing',{}).get('code')!=sha256(Path(__file__).with_name('body_smoothing.py')):return False
             from .scene_floor import receipt_matches
             if not receipt_matches(project,state,report.get('shared_floor')):return False
             from .camera_alignment import read as read_alignment

@@ -423,3 +423,49 @@ reimport; animation differences remain <=2.26e-5 matrix /8.04e-6 coefficient.
 Evidence: work/knee-export-comparison.json, knee-fixed-fbx-verification.json,
 native-face-rig/native-corrected-full.png and knee-fixed-full.png. Corrected
 local files: exports/Sign-FacialRig-KneeFix.fbx and .blend; earlier files retained.
+
+## Body jitter discussion / smoothing trial (2026-12-04)
+User clarified remaining first-sign jitter is BODY, not hands. Preserve the
+approved finger smoothing. Torso/neck/arm local rotations are bit-identical in
+GVHMR source, HandFlow merge and contact-corrected result; body jitter predates
+correction. Private centered SO(3) Gaussian trials at 40/60/80 ms reduced first
+sign upper-body angular acceleration mean by 58.3/66.1/71.5 percent. These are
+numerical proxies, not validated visual improvements. At 40 ms, 95 percent of
+upper-joint rotation changes <=0.354 degrees; maximum1.49 degrees. Translation
+filter maximum change4.19 mm. Fingers remain unchanged in candidate tensors.
+Evidence: work/body-jitter-baseline.json and body-smoothing-comparison.json.
+No smoothing implementation/default or project results changed. Proposed next
+step: optional light body smoothing BEFORE contact correction, with A/B visual
+review and foot-lock checks; do not smooth an already corrected mesh afterward.
+
+## Optional body smoothing - implemented and tested (2026-12-04)
+User authorized the 40 ms option and a separate GUI comparison, preserving finger
+tracking. Body Smoothing (40 ms) is off by default, stored in correction options,
+and shown for AMD GVHMR FP16/FP32 and ExMR. Apply Correction filters native body
+and root rotations with centered SO(3) means, and root translation with a centered
+Gaussian, BEFORE the existing contact solve. Source files, finger tensors, shape
+and facial capture remain unchanged. No AI rerun. Missing/false option retains
+legacy settings identity and numerical route. Enabled results track helper hash.
+CLI correct accepts --body-smoothing / --no-body-smoothing. Other model routes
+are not advertised. Export's preservation audit now compares explicitly smoothed
+results against a separately recomputed smoothed source, retaining its checks.
+
+Actual GUI checkbox + Apply Correction passed in projects/AMD-Sign-BodySmooth40,
+active gvhmr/clips/ab81774f26c3e5, corrected_handflow_initial. 271 frames, 23.28s
+including preview preparation. Original AMD-Sign-HandDetail-Smooth retained;
+only its derived preview was refreshed for comparison. First-sign upper-body
+angular acceleration mean fell58.29% (proxy, not visual ground truth). Finger
+tensors exactly match baseline, and source body/hand/face files have equal hashes.
+542 contact samples remain; maximum full-lock surface error0.248 mm vs0.249 mm
+before, zero >1cm penetrations, no correction warning. Playback:271 frames,
+zero video/mesh offsets, no render errors,27.80 effectiveFPS. GenericFBX reimport
+passed:271 frames,65 bones,30 animated finger bones; face CSV also exported.
+Tests:68 passed,1 skipped,11 subtests. User visual comparison remains pending.
+
+Evidence: work/body-smoothing-gui.json, body-smoothing-verification.json,
+body-smoothing-playback.json, body-smoothing-fbx-verification.json,
+body-compare-False.png and body-compare-True.png. Review project reopens with
+Track Face/Animate Face and Body Smoothing ON; baseline smoothing OFF. During
+copy validation Track Face was off in copied view settings; restored via GUI,
+which reused the intact existing capture. Both projects framed from the front
+at frame73. exports/Sign-BodySmooth40.fbx is the smoothed skeleton export.

@@ -145,9 +145,11 @@ def chosen_settings(args, state=None, base_correction=None):
             correction[key] = fallback[key]
     correction.update({key: fallback[key] for key in ('foot_lock', 'hand_lock', 'body_contact') if type(fallback.get(key)) is bool})
     correction.update(state.get('correction', {}) if base_correction is None else base_correction)
-    for key in ('preset', 'mode', 'foot_lock', 'hand_lock', 'body_contact', 'pelvis_offset'):
+    for key in ('preset', 'mode', 'foot_lock', 'hand_lock', 'body_contact', 'pelvis_offset', 'body_smoothing'):
         if getattr(args, key, None) is not None:
             correction[key] = getattr(args, key)
+    if correction.get('body_smoothing') and getattr(args,'model',None) not in ('gvhmr','gvhmr_fp32','exmr'):
+        raise ValueError('Body Smoothing currently supports GVHMR and ExMR.')
     if args.floor is not None:
         correction.update(auto_floor=False, floor=args.floor)
     elif args.auto_floor:

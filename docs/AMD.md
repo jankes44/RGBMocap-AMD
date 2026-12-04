@@ -146,6 +146,17 @@ The disabled HTD and FootMR checkboxes refer to temporal body refinement and
 feet/ankle refinement, respectively. Neither is required for HandFlow or Motion
 Correction.
 
+### Body smoothing
+
+For subtle body jitter in GVHMR or ExMR, enable **Motion Correction > Body
+Smoothing (40 ms)** and click **Apply Correction**. It is off by default and
+saved per project/model. The offline centered filter smooths body rotations and
+root movement before contacts are solved; it does not rerun inference or change
+finger pose channels, body shape or face capture. Hands follow the smoothed arms.
+Keep Enable Correction on to view/export the processed result. To undo, uncheck
+Body Smoothing and Apply Correction again; the original prediction stays intact.
+CLI: `correct ... --body-smoothing` / `--no-body-smoothing`.
+
 ### Face capture alongside body and fingers
 
 Enable **Track Face** on a prepared project. It starts CPU face capture without

@@ -159,3 +159,12 @@ GUI intentionally ignores. Bind the native source surface to the exported rig
 instead. Validate exports against independently evaluated native geometry, not
 against the same intermediate cache used by the exporter. Keep body/finger
 rotations and inferred leg poses unchanged; this is a mesh export fix.
+
+## 2026-12-04 - Body smoothing is explicit and precedes contacts
+Keep the approved finger policy untouched. Add a default-off 40 ms body option
+inside Motion Correction instead of silently filtering inference or the rendered
+mesh. Filter rotations on SO(3), with symmetric time-based windows; preserve
+source predictions so unchecking and Apply Correction reconstructs the original
+route. Compare the candidate in a separate project and retain source-preservation
+export audits against the requested smoothed reference, rather than disabling
+the audit. Foot locks must be measured after the smoothing/contact pipeline.

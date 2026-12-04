@@ -320,6 +320,10 @@ def prepare(project, result, emit=lambda *a, **k: None, body=None):
                 report['export_upper_body_rotation_change_deg'] = upper_delta
                 base_file,base_key=RESULTS[base]
                 base_params=torch.load(project/base_file,map_location='cpu',weights_only=False,mmap=True)[base_key]
+                if saved.get('options',{}).get('body_smoothing'):
+                    from .body_smoothing import apply as smooth_body
+                    base_params=smooth_body(base_params,fps)
+                    report['body_smoothing']=saved['body_smoothing']
                 base_params=apply_smplx(base_params, body, alignment)
                 sources[base_file]=file_stat(project/base_file)
                 source_upper_delta=0.
