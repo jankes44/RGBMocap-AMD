@@ -394,12 +394,32 @@ work/face-rig-fbx-verification.json: 271 frames, 65 bones, 103 facial controls;
 max body/finger matrix difference 2.26e-5, facial coefficient difference 8.04e-6.
 Local review files exports/Sign-FacialRig.fbx and Sign-FacialRig.blend.
 
-User noticed twisted knee in rendered export. Independent original preview
-geometry rendered at the same frame has the same deformation (work/native-face-rig/
-original-full.png vs export-full.png); facial animation is not its cause. Lower
-body is unseen in this clip, so lower-body poses have no visual evidence. We did
-not silently replace these captured poses with a neutral stance. Exported skinned
-body approximates the preview: per-frame native body pose correctives are not
-baked. No teeth/tongue/iris assets, no external-engine or multi-actor rig test.
-The fit metric is not a facial accuracy guarantee. Scoped regressions currently
-64 tests plus 46 subtests passed; synthetic fixtures contain no licensed geometry.
+The initial knee comparison was invalid: original-full.png rendered the legacy
+rebound export surface, not the native surface actually selected by gui.py.
+The following investigation supersedes that diagnosis and the initial exported
+mesh. No teeth/tongue/iris assets or external-engine/multi-actor validation.
+The fit metric is not a facial accuracy guarantee.
+
+## Knee export regression — corrected and verified (2026-12-04)
+User requested investigation. GUI deliberately sets selected_mesh=None and uses
+native *_mesh.json frames, while new face_rig_export incorrectly selected the
+legacy *_mixamo.json display_binding_file/display_mesh_file. That intermediate
+rebound surface introduced the sharp knee twist before Blender import; it was
+not evidence of a bad inferred lower-body pose. Native corrected preview renders
+normally at the reported frame. Do not blame missing legs for this export bug.
+
+Exporter now evaluates the actual source LBS surface, including shape, pose
+correctives and translation, then binds it to the unchanged exported armature.
+Facial deltas use native skin transforms as the GUI does. A synthetic regression
+checks rotated joints, shape/pose offsets and world translation independently.
+Five sampled frames (0,60,88,160,270) compared with independent native preview
+geometry: old leg vertex maximum error 122–124 mm, corrected maximum <=6.49 mm;
+reported frame88 max 4.88 mm / mean1.58 mm. First frame max0.00076 mm. Remaining
+small differences are the documented skinning/pose-corrective approximation,
+not an exact per-frame surface bake. Corrected full-body render visually checked.
+271 frames, 65 body/finger bones and 103 facial channels preserved on Blender
+reimport; animation differences remain <=2.26e-5 matrix /8.04e-6 coefficient.
+65 tests plus46 subtests passed. No source result was modified.
+Evidence: work/knee-export-comparison.json, knee-fixed-fbx-verification.json,
+native-face-rig/native-corrected-full.png and knee-fixed-full.png. Corrected
+local files: exports/Sign-FacialRig-KneeFix.fbx and .blend; earlier files retained.

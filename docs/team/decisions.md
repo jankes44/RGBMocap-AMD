@@ -149,6 +149,13 @@ shapes fitted to the existing face capture. Keep face capture, overlay, mesh
 animation and export switches distinct. Preserve body/finger motion and keep
 registered geometry out of source control. Generic FBX embeds shape keys using
 Blender; unsupported export combinations report errors. Native control names are
-not advertised as ARKit-52. A comparison showed the reported knee deformation
-already exists in the original preview, so do not modify leg poses as part of
-facial rig work. A separate upper-body-only policy remains future work.
+not advertised as ARKit-52. The first knee comparison mistakenly used legacy rebound geometry. The subsequent
+investigation below supersedes that diagnosis. A separate upper-body-only policy
+remains future work.
+
+## 2026-12-04 — Export the actual preview surface
+The knee regression came from using the legacy rebound display cache, which the
+GUI intentionally ignores. Bind the native source surface to the exported rig
+instead. Validate exports against independently evaluated native geometry, not
+against the same intermediate cache used by the exporter. Keep body/finger
+rotations and inferred leg poses unchanged; this is a mesh export fix.

@@ -99,3 +99,27 @@ def test_configured_blender_and_explicit_override(tmp_path,monkeypatch):
     assert runtime.blender()==configured.resolve()
     monkeypatch.setenv('RGBMOCAP_BLENDER',str(explicit))
     assert runtime.blender()==explicit.resolve()
+
+
+def test_export_source_surface_includes_native_shape_pose_and_translation():
+    from mocap.face_rig_export import source_surface
+    from scipy.spatial.transform import Rotation
+    count=2;n=count*3
+    packed=np.zeros(n*507+count*55,np.float32)
+    base=np.array([[.2,.3,.4],[-.1,.5,.7]],np.float32)
+    packed[:n]=base.ravel()
+    packed[n:n*2]=np.tile([.1,0,0],count)
+    packed[n*21:n*22]=np.tile([0,.2,0],count)
+    skin=packed[n*507:].reshape(count,55);skin[0,0]=1;skin[1,1]=1
+    frame=np.zeros(1389,np.float32)
+    matrices=frame[:880].reshape(55,4,4);matrices[:]=np.eye(4)
+    r=Rotation.from_euler('z',60,degrees=True).as_matrix()
+    matrices[1,:3,:3]=r;matrices[1,:3,3]=[.2,.1,0]
+    frame[1366]=2;frame[880]=.5;frame[1386:]=[1,2,3]
+    shapes=np.ones((1,count,3),np.float32)*.01
+    vertices,deltas,weights=source_surface(packed,frame,shapes)
+    posed=base+np.array([.2,.1,0])
+    expected=np.stack([posed[0],r@posed[1]+[.2,.1,0]])+[1,2,3]
+    np.testing.assert_allclose(vertices,expected,atol=2e-7)
+    np.testing.assert_allclose(deltas[0,1],r@shapes[0,1],atol=2e-9)
+    np.testing.assert_array_equal(weights,skin)
