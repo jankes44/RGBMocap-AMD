@@ -637,3 +637,42 @@ all480 preview frames (<5e-8 error). Evidence: work/*HandsFace-gui.json,
 hands-face-fbx-verification.json. New review projects saved with Track Face on,
 hands/face40ms, X-pose frame153. ExMR/GVHMR FP32 runtime behavior not rebenchmarked;
 CUDA hand placement stays unchanged. No new weights or dependencies required.
+
+## Hand interaction correction — 2026-12-04
+
+Implemented AMD corrected-HandFlow-only hand_interaction.py after body/hand
+smoothing. Stable median body-inferred depth over confident overlap intervals,
+sampled surface separation capped6cm total, sustained palm-patch alignment,
+fixed-length shoulder/elbow IK and bounded wrist alignment. No new learned RGB
+depth/occlusion model; hidden-hand ordering can still be wrong. Raw inference,
+finger angles, non-arm pose, root and shape stay unchanged. Export audit repeats
+the same transform; correction freshness includes helper/dependency hashes.
+CUDA paths remain unchanged. Current source hash: 1cec28df3a39e5243d4c6f64303d949d718203151b987ea6a7a005ea4e0e6aff.
+
+Verified final code with all480 Hunchback and271 earlier signing frames through
+GUI Apply Correction, prepared preview/export data and every-frame rendering.
+No mesh errors; face40/60/80/40 controls also passed. Hunchback body40ms,
+hands40ms; earlier clip body smoothing remains off, hands40ms. Earlier clip is
+an exact numerical no-op under the new helper. Hunchback122 adjusted frames,
+12 sustained palm-contact frames; max actual wrist shift3.63cm. Bone length
+change <2e-7m; finger/non-arm parameters exact. 75 scoped tests passed.
+
+Blender BVH surface checks over480 frames: intersection-bearing frames83->56;
+GUI153 triangle-pair intersections129->0, GUI278466->149. Remaining palm-contact
+intersections are mostly thumbs; do NOT call the result collision-free. Palm
+centre mismatch at27838mm->10mm. Whole-hand separation was rejected visually
+because protruding thumbs pushed palms apart. Current palm-patch constraint
+keeps them close while retaining finger tracking. No ground-truth depth claim.
+Evidence: work/interaction-verification.json, hand-intersection-counts.json,
+*HandContact-gui.json and screenshots. A low-RAM final sign test was safely
+stopped; it was rerun successfully after headroom recovered (7.4GiB free).
+
+Review projects: projects/AMD-Hunchback-HandContact and AMD-Sign-HandContact.
+Original HandsFace projects preserved. No fresh AI inference was needed: these
+are correction/re-export tests on existing complete HandFlow results.
+
+Final FBX export verified in Blender4.5: all480 frames,65bones,30finger bones,
+103facial controls; finite bone matrices throughout. Facial controls match
+preview within2.4e-7. Export: exports/Hunchback-HandContact.fbx (user-owned,
+not published). Evidence: work/hand-contact-fbx-verification.json. Face CSV
+export also completed. No ExMR/GVHMR inference performance claims added.

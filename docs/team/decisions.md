@@ -206,3 +206,16 @@ failure from ordinary jitter. Added optional40/60/80ms centered face filtering,
 isolated-spike rejection and recovery blends, shared across preview and smoothed
 face exports. Raw captures remain untouched. Existing light filter remains with
 the option off. Do not equate smooth coefficients with accurate occluded speech.
+
+### 2026-12-04: Bounded hand interaction after smoothing
+User identified intersecting palms at Hunchback GUI frame278 and requested
+crossing depth. Added hand_interaction.py to AMD corrected HandFlow only, after
+optional body/hand smoothing, mirrored in the export source-preservation audit.
+Uses stable median body-inferred depth per confident box-overlap interval and
+sampled surface separation, capped6cm total. This is NOT a learned RGB depth or
+occlusion-order estimator. Sustained near, opposing, parallel palms get bounded
+wrist orientation alignment and two-bone arm IK; all finger angles stay exact.
+A full-hand contact envelope was rejected after GUI QA: thumbs pushed palms
+visibly apart. Palm patches now drive contact; residual thumb collisions are
+explicitly accepted as a limitation, not described as collision-free anatomy.
+Earlier signing clip with no qualifying overlaps remains an exact no-op.

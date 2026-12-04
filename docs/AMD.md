@@ -333,3 +333,20 @@ rejection to retain genuine blinks; all channels receive the selected smoothing.
 Stronger filtering can soften speech and fast expressions. Occluded expressions
 may still be wrong or held. Keep **Smooth Face** checked in export to match
 preview; unchecking it deliberately exports the raw captured expressions.
+
+### Hand depth separation and palm contact
+
+With AMD HandFlow and Motion Correction enabled, **Apply Correction** now also
+runs a bounded hand-interaction pass after body/hand smoothing. Confident
+crossing hands retain a stable body-inferred front/back order over each overlap
+interval, with up to 6 cm of total surface separation. Sustained nearby,
+opposing palms are aligned and brought into surface contact using fixed-length
+arm IK. Finger joint angles are retained; shoulders, elbows and wrists may move.
+The selected corrected preview and FBX use the same result. No new model
+weights or reconstruction are needed for existing current HandFlow observations.
+
+This is geometric cleanup, not a new image-based depth estimator. It cannot
+guarantee which hidden hand is truly in front, and small thumb/finger collisions
+can remain. The palm constraint deliberately avoids separating the entire hands
+just because one inferred thumb protrudes. Raw HandFlow results remain available;
+turning off Motion Correction bypasses this pass. CUDA workflows are unchanged.

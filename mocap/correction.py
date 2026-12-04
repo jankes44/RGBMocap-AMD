@@ -660,6 +660,12 @@ def run(project,emit,result):
         if smooth_hands:
             from .hand_smoothing import apply as smooth_hand_pose
             params=smooth_hand_pose(params,body,fps,options.get('hand_smoothing_ms',40))
+        interaction_report=None
+        from .amd_runtime import enabled as amd_enabled
+        if amd_enabled() and base.startswith('handflow_'):
+            from .hand_interaction import apply as interact_hands
+            params,interaction_report,interaction_sources=interact_hands(project,params,fps)
+            sources.update(interaction_sources)
         from .foot_contacts import read_contact_edits, body_overrides, timing_pair
         context={'frames':n,'fps':fps,'sources':sources}
         ranges,body_ranges,contact_revision,contact_warning=read_contact_edits(project,base,context)
@@ -704,6 +710,7 @@ def run(project,emit,result):
                 if plan is not None:arms=finish(plan,out_roots,out_quats,report,sample_body=geometry.body_sample) or arms
                 if options['body_contact'] and options['mode']!='flat':report['warning']=' '.join(filter(None,(report['warning'],WARNING)))
                 report['contact_revision']=contact_revision
+                if interaction_report is not None:report['hand_interaction']=interaction_report
                 if smooth_hands:
                     report['hand_smoothing']=dict(sigma_seconds=options.get('hand_smoothing_ms',40)/1000,
                         code=sha256(Path(__file__).with_name('hand_smoothing.py')),

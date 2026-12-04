@@ -328,6 +328,10 @@ def prepare(project, result, emit=lambda *a, **k: None, body=None):
                     from .hand_smoothing import apply as smooth_hand_pose
                     base_params=smooth_hand_pose(base_params,body,fps,saved['options'].get('hand_smoothing_ms',40))
                     report['hand_smoothing']=saved['hand_smoothing']
+                if saved.get('hand_interaction'):
+                    from .hand_interaction import apply as interact_hands
+                    base_params,interaction_report,_=interact_hands(project,base_params,fps)
+                    report['hand_interaction']=interaction_report
                 base_params=apply_smplx(base_params, body, alignment)
                 sources[base_file]=file_stat(project/base_file)
                 source_upper_delta=0.
