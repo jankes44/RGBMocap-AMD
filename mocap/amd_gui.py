@@ -14,7 +14,7 @@ def apply(window, defaults=False):
         if 'not available on AMD' not in control.text():
             control.setText(control.text()+' (not available on AMD)')
         control.setToolTip('This optional GVHMR refinement is not adapted to AMD yet.')
-    window.handflow_refine.setToolTip('Track visible fingers with smoothed HaMeR poses and HandFlow fallback when detections are weak or missing. Retains GVHMR body and wrist motion. Requires the HandFlow models. Reconstruct 3D to update existing results.')
+    window.handflow_refine.setToolTip('Track visible fingers with smoothed HaMeR poses and HandFlow fallback when detections are weak or missing. Uses detected hand orientation for wrists, with GVHMR fallback when unreliable; other body joints stay unchanged. Requires the HandFlow models. Reconstruct 3D to update existing results.')
     from .amd_runtime import correction_binary
     from .paths import ROOT
     if correction_binary(ROOT) is None:

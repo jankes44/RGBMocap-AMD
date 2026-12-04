@@ -489,3 +489,53 @@ and legacy40 default without unwanted signals. Regression suite79 passed,1skip,
 11subtests; additional GUI restore test passed afterward (80 total scoped tests).
 Project reopened/checked at40 ms with the new selector, face capture enabled and
 front review camera. User can change strength then Apply Correction; no AI rerun.
+
+## Hand-derived wrists and finger power trials - verified (2026-12-04)
+User reported horizontal palms during palms-together in Hunchback (480 frames,
+854x480). At frames270-280 raw HaMeR wrists differed ~70-100deg from retained
+GVHMR wrists. Camera-space hand projections confirmed upright palms; this was
+an integration limitation, not solely finger inference. User explicitly rejected
+an extra wrist correction checkbox: wrists belong to enabled HandFlow by default.
+The proposed correction option was removed before delivery.
+
+AMD HandFlow now caches mirrored physical HaMeR root orientations and detector
+confidence, transfers them through paired camera/forearm rotations into the two
+local wrists, smooths within observed runs (60ms), and falls back to original
+GVHMR for missing/weak observations. Other body joints/root/shape and the existing
+finger policy are untouched. Standard CUDA finger-only processing remains.
+Hash/stat receipts bind observations and output to the source; old AMD results
+need Reconstruct 3D. No new models or per-frame hand-network evaluations needed.
+
+Verified: Hunchback full production inference/merge and earlier 271-frame sign
+actual diagnostic inference replay through production merge. Both finger tensors
+are bit-identical to their original clips, as are all other body joints/root/shape.
+GUI Apply Correction and prepared exports passed on separate AMD-Hunchback-Wrists
+and AMD-Sign-Wrists projects. Palms upright at frame272 (zero-based271); earlier
+straight gesture retained at157. Palm spacing is not fixed: no arm IK/contact was
+added. Original user projects preserved. FBX Hunchback-Wrists.fbx reimported in
+Blender4.5:480 frames,65bones,30animated finger bones. Forty scoped tests passed.
+Additional existing test_local_choices tests fail (12 including subtests) because
+expected export option dicts omit the already-committed face_rig option; unrelated
+to this change, not repaired here. Evidence: work/wrist-regression.json,
+AMD-*-Wrists-gui.json/screenshots, wrist-fbx-verification.json. Private reproducers:
+diagnose_hunchback_hands.py, diagnose_sign_wrists.py, verify_wrist_gui.py.
+
+Power trials:52 sampled difficult frames across both clips,88 detected hands.
+640->960 detector kept exactly the same masks (warm medians26.0 vs34.6ms/frame).
+960 detection with crops1.5/2.0/2.5 and a three-crop SO(3) ensemble showed small,
+inconsistent changes, not a clear visual improvement. Three image passes took
+27.7s vs9.95s for one on these samples (image phase only, excludes loading).
+Cached temporal right-hand/480-frame trials:3 steps0.82s warm,8 steps2.30s,
+16 steps4.41s, overlap8/steps8 took3.18s. Initial3-step warmup2.95s excluded.
+These are stage benchmarks, not fresh full-run timings or calibrated accuracy.
+No power GUI selector/default change justified by this evidence. Evidence:
+work/hand-power/{timings,comparison,temporal-timings}.json and comparison images.
+
+Separate deferred issue: user's original Hunchback project records Find person
+failure BOTSORT.__init__ unexpected frame_rate after OSNet installation. Multi-
+actor AMD operation is NOT verified; user deferred it. Do not claim it works.
+
+Final correction checks: finger tensors remain bit-identical after correction;
+automatic foot timings unchanged in both clips. Full-lock surface errors1.035mm
+(Hunchback) and0.249mm (sign), no correction warnings. Evidence:
+work/wrist-correction-verification.json.

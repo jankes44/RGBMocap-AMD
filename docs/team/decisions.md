@@ -175,3 +175,12 @@ projects and validate supported values centrally. Use the same strength in the
 contact input filter and export validation reference. Do not silently update the
 preview on selection; retain the normal Apply Correction transaction. Finger
 pose tensors remain untouched for every strength.
+
+## 2026-12-04 - Wrist orientation is part of AMD HandFlow
+Per user correction, do not expose a separate wrist correction toggle. When
+HandFlow is selected, use detected HaMeR orientation for wrists with confidence
+fallback, leaving the approved finger policy untouched. Preserve source body
+motion in its own result; do not force palms together or fake arm contacts.
+Evaluate extra detector/crop/temporal work before offering a quality slider.
+The two-clip pilot did not show a consistent benefit, so retain existing costs
+and omit a speculative power control. Revisit with stronger evidence.

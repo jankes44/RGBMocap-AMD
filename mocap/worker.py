@@ -260,7 +260,7 @@ def main() -> int:
             metadata=json.loads(export_path.read_text(encoding='utf-8')) if export_path.exists() else {}
             metadata.update(format='BVH',skeleton='Humanoid52',joints=target['names'],result_kind=kind,frames=target['frames'],fps=target['fps'],
                 length_unit='meter',up_axis='Y',rotation_order=target.get('export_bind',{}).get('rotation_order_default','ZXY'),
-                finger_motion='ExMR native finger inference' if require_supported_project(project).key=='exmr' else 'HandFlow finger inference; body and wrists preserved' if has_handflow(kind) else 'Source relaxed pose animated relative to open bind; finger inference is not enabled',bind_pose=target.get('export_bind',{}))
+                finger_motion='ExMR native finger inference' if require_supported_project(project).key=='exmr' else 'HandFlow hand inference' if has_handflow(kind) else 'Source relaxed pose animated relative to open bind; finger inference is not enabled',bind_pose=target.get('export_bind',{}))
             atomic_json(export_path,metadata)
             import psutil
             emit('complete',stage='rig',output=str(result),cached=False,elapsed=time.monotonic()-started,

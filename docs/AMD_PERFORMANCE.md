@@ -242,3 +242,18 @@ had zero video/bone/mesh frame offsets and no render errors. Updated AMD setup
 verification passed GPU operations and all model imports. User workspaces and
 registered model files were preserved; no fresh clean-folder install was repeated
 specifically for this HandFlow update.
+
+## Finger detail cost trial (2026-12-04)
+A 52-frame pilot from the Hunchback and WHAT/WHY clips compared 640/960 hand
+detection and HaMeR crop scales1.5/2.0/2.5. Both detector sizes found the same
+88 hand observations; warm median detection was26.0/34.6ms per frame. A three-
+crop rotation ensemble needed27.7s of image inference versus9.95s for one crop.
+Visible differences were small and mixed, including on the earlier straight-hand
+pose. This does not justify a general quality selector yet.
+
+Cached HandFlow temporal inference on one hand/480frames measured0.82s for3
+steps,2.30s for8,4.41s for16; overlap8 with8steps was3.18s. Loading/initial warmup
+excluded. Increased steps made small pose changes without resolving the reported
+palm-direction error. These are stage-only timings, not full-run benchmarks or
+accuracy scores. The actual fix uses already-computed HaMeR wrist orientation;
+it needs no extra image evaluations and preserves existing finger predictions.

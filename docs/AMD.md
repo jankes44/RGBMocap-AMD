@@ -118,7 +118,7 @@ no separate training runtime is needed.
 
 Click **Reconstruct 3D** to add fingers. The checkbox selects the corresponding
 preview/export; ticking it alone does not run inference. Existing body results
-are reused when current. HandFlow retains GVHMR body/wrist tensors and writes a
+are reused when current. HandFlow retains GVHMR body motion except the two wrist rotations and writes a
 separate finger variant, with its own correction and FBX export. Turning it off
 selects the body-only result again. It defaults off for new AMD work because it
 adds processing time; saved selections are retained.
@@ -126,10 +126,17 @@ adds processing time; saved selections are retained.
 On AMD, the HandFlow option preserves visible finger detail from HaMeR, with
 centered rotation smoothing (60 ms Gaussian width). Weak detections blend toward
 HandFlow; missing detections retain its temporal prediction. Smoothing does not
-cross missing detections and does not change GVHMR body or wrist motion. This
+cross missing detections and does not change the existing finger policy. This
 reduces premature finger curling and jitter in the tested gesture clip, but
 detector confidence is not a guarantee of correct finger pose. Fast gestures can
 still be softened. The standard CUDA HandFlow path is unchanged.
+
+On AMD, enabling HandFlow also uses HaMeR wrist orientation, converted from
+camera space into each forearm's local frame. Weak or missing hand observations
+fall back to GVHMR. There is no separate wrist checkbox. This fixes palm direction
+in the tested palms-together passage; it does not move the arms or force the
+palms into contact. Existing projects need **Reconstruct 3D** once.
+The previous finger algorithm and its smoothing are unchanged.
 
 After updating, use **Reconstruct 3D** once to generate the new finger result;
 existing saved animation does not change merely by opening it.
