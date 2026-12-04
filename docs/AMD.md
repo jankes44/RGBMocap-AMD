@@ -437,3 +437,30 @@ and all180 timeline frames rendered in a shared scene. The selected identities
 remained separate in sampled visual checks. This is not validation of crowded
 occlusions, close interaction, finger tracking on several people, or accurate
 inter-person distances. The test used HandFlow off and original world placement.
+
+### FootMR ankle refinement on AMD
+
+For heel/toe angle errors, enable **FootMR** with GVHMR FP16 or FP32, then run
+**Reconstruct 3D**. **Apply Correction** alone does not run foot detection.
+FootMR is optional and defaults off. Download its checkpoint and ViTPose WholeBody
+through Model Manager; this is approximately2.73GB of additional weights. The
+full-body model, finger tracking and foot locking are separate stages.
+
+The AMD route keeps FootMR and WholeBody detection in FP32, uses image batch1,
+and preserves the full temporal context. Only ankle rotations are replaced;
+HandFlow then merges fingers/wrists and contact correction runs afterward.
+The original result remains available by unchecking FootMR.
+
+RX7600 full435-frame shuffle trial:133.8s for foot detection/refinement. Median
+projected heel-to-forefoot angular disagreement with WholeBody observations fell
+16.45->8.02degrees; screenshot frame320's raised foot fell24.32->4.26degrees.
+These are image-observation checks, not independent 3D ground truth or proof every
+frame improves. Shoes and the barefoot avatar also differ geometrically.
+
+The full GUI integration test also completed with cached body/finger observations,
+correction and prepared export (4m03s total). All435 frames were replayed with the
+mesh loaded. Corrected finger arrays match the original exactly. Both FootMR-on
+and off results are prepared in projects/AMD-Shuffle-FootMR for checkbox comparison.
+137 scoped tests plus4 subtests passed. No standalone FBX import was run.
+Reconstruction now retains optional video-position, drift and smoothing settings
+through the prepare/person worker handoff.

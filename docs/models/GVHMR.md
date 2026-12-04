@@ -2,8 +2,8 @@
 
 **AMD fork:** use [Setup_AMD.cmd and the AMD guide](../AMD.md#gvhmr-body-workflow).
 The AMD profile supports body motion, optional HandFlow fingers, correction and
-export on both GVHMR precision choices. HandFlow defaults off on AMD; HTD and
-FootMR remain unavailable. The standard CUDA defaults below remain documented
+export on both GVHMR precision choices. HandFlow and FootMR default off on AMD;
+HTD remains unavailable; optional FootMR is now supported on AMD. The standard CUDA defaults below remain documented
 for the upstream distribution. See the AMD guide for setup and measured limits.
 
 [Original project](https://github.com/zju3dv/GVHMR) · [All model guides](README.md)

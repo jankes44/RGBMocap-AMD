@@ -884,7 +884,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.model_pages.setVisible(tool.key not in ('gvhmr', 'gvhmr_fp32', 'gemx', 'instanthmr'))
         self.htd_refine.setVisible(bool(tool.refinement))
         self.refine_description.setVisible(bool(tool.refinement))
-        self.footmr_refine.setVisible(tool.key == "gvhmr")
+        self.footmr_refine.setVisible(tool.key in ("gvhmr","gvhmr_fp32"))
         self.handflow_refine.setVisible(tool.key in ('gvhmr','gvhmr_fp32'))
         self.footmr_description.setVisible(tool.key == "gvhmr")
         if not tool.refinement:
@@ -1483,7 +1483,7 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             state['flow_options']={**state.get('flow_options',{}),**self.selected_flow_options()}
             atomic_json(path,state)
         refine = bool(tool.refinement) and self.htd_refine.isChecked()
-        foot = tool.key=='gvhmr' and self.footmr_refine.isChecked()
+        foot = tool.key in ('gvhmr','gvhmr_fp32') and self.footmr_refine.isChecked()
         correction=self.motion_correction.isChecked()
         if correction:self.save_correction_options()
         hand=tool.key in ('gvhmr','gvhmr_fp32') and self.handflow_refine.isChecked()

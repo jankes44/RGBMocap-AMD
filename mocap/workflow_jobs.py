@@ -13,6 +13,10 @@ def correction_arguments(options, *, floor_last=False):
              '--foot-lock', str(int(options['foot_lock'])), '--hand-lock', str(int(options['hand_lock'])),
              '--body-contact', str(int(options['body_contact'])),
              '--pelvis-offset', str(options['pelvis_offset'])]
+    base_keys = {'auto_floor','floor','preset','mode','foot_lock','hand_lock','body_contact','pelvis_offset'}
+    if set(options) - base_keys:
+        import json
+        locks += ['--correction-options', json.dumps(options, separators=(',', ':'))]
     return locks + floor if floor_last else floor + locks
 
 

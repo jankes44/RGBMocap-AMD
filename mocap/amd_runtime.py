@@ -40,7 +40,7 @@ def command(root, stage, args):
     allowed = {'instant_reconstruct', 'instant_correct', 'diagnose', 'save_project', 'download', 'import_model', 'prepare', 'track', 'people', 'person', 'rig', 'mesh', 'export',
                'correct', 'save_fbx', 'copy_bvh', 'save_blend', 'save_blend_scene',
                'camera_background', 'camera_reference', 'exmr_preprocess',
-               'exmr_features', 'exmr', 'exmr_batch', 'features', 'gvhmr', 'gvhmr_batch', 'handflow'}
+               'exmr_features', 'exmr', 'exmr_batch', 'features', 'gvhmr', 'gvhmr_batch', 'handflow', 'footmr'}
     if stage not in allowed:
         raise RuntimeError('The experimental AMD profile does not support stage: ' + stage)
     exe = python(root)

@@ -797,3 +797,53 @@ Auto(fit), then restored Auto. work/video-position-modes.log. No standalone FBX
 import tested. Review opens shuffle comparison with Video Position on, drift off,
 Follow Actor off. Current limitations above remain; multi-actor improvement repairs
 runtime compatibility, not a new joint multi-person reconstruction model.
+
+## Foot angle investigation — 2026-12-04 (in progress)
+User reports toe-lift/foot-orientation mismatch around shuffle GUI frame320.
+Compared original GVHMR vs corrected HandFlow global ankle rotations at array
+frames318-320: angular differences <0.000002deg; report maximum correction
+ankle change0.0000045deg. Error originates upstream of contact correction,
+not new translation fit. Do not solve by flattening or pinning toes.
+FootMR is the existing ankle-only observation-based refinement; currently GUI
+still disabled on AMD. Official foot checkpoint downloaded and hash-verified.
+3,636,844-parameter ankle module loads on RX7600. Synthetic435-frame temporal
+CPU/GPU check finite, max component difference2.265e-6 (0.453s CPU/0.969s GPU,
+cold short test; not quality or total-runtime benchmark). WholeBody detector
+2.55GB download pending. Isolated trial script work/trial_shuffle_footmr.py will
+copy current comparison to projects/AMD-Shuffle-FootMR; original preserved.
+No production FootMR support enabled and no real-foot quality result yet.
+
+FootMR trial completed all435 frames on RX7600:133.797s (FP32, image batch1).
+WholeBody checkpoint hash verified dbed01fd...16c; downloaded from catalog URL,
+registered via existing import validator after ranged download. Temporary download
+segments removed after validation. Optional AMD route now implemented (not yet
+final GUI handoff): stage allowlist, checkbox, CLI, FP32/FP16 scheduling, bounded
+batch1; CUDA resource plan unchanged, defaults remain off. Actual ankle-only
+parameters preserve root, shape and all non-ankle body pose exactly. Adjacent
+local ankle rotation p95 increases7.01->8.87deg, max13.60->18.59deg; refinement
+is not a smoothing guarantee. Whole clip image angular median16.45->8.02deg;
+array319 raised-foot24.32->4.26deg. This compares projected sole proxies against
+the same WholeBody detector that conditions FootMR, not independent ground truth.
+Evidence work/footmr-{angle-report,pose-invariants}.json and foot-observations.jpg.
+
+Integrated test exposed preexisting prepare/person job argument omission for new
+correction options: reconstruction reset video-position/body/hand smoothing/drift.
+Implemented optional validated --correction-options JSON handoff, retains legacy
+arguments when no extensions. Applies to single/person preparation; unit roundtrip
+passed. GUI FootMR->HandFlow->correction/export underway in separate copy.
+
+FootMR final verification: normal GUI reconstruction completed (243.42s including
+cached body/hand observations,138.44s FootMR, correction and prepared export).
+Initial automated scrub ran before preview finished loading, so its early
+screenshots are NOT valid visual evidence. Reopened and explicitly waited for
+loaded joints and camera data, then scrubbed all435 frames with no mesh errors;
+work/footmr-review.log and footmr-gui-*.png are the final visual evidence.
+Screenshot array319/GUI320 now shows raised toe; frame0/90/180/270/315/323/434
+also captured. Original comparison untouched. Final FootMR copy preserves Video
+Position on/Auto, hand smoothing40ms, body smoothing off (user's current setting),
+drift off. Actual prepare->Apply Correction roundtrip verified these choices.
+Corrected left/right finger arrays exactly match original comparison. Both
+corrected_handflow_initial and corrected_handflow_footmr_initial pass currentness
+and prepared export checks.137 tests+4 subtests passed. No standalone FBX import
+or fresh FP32 body inference tested; FP32 scheduling unit-tested, FootMR itself
+uses FP32 for both body profiles. Final project projects/AMD-Shuffle-FootMR.

@@ -15,7 +15,11 @@ from .motion_tools import RESULTS, result_sources
 def resource_plan(free_vram, available_ram):
     """FP32 quality is fixed. Only image batch size and sequence core vary."""
     from .compute_policy import image_plan
-    return image_plan('footmr',free_vram,available_ram)
+    plan = image_plan('footmr',free_vram,available_ram)
+    from .amd_runtime import enabled
+    if enabled():
+        plan['image_batch'] = 1  # Verified FP32 WholeBody footprint on RX 7600.
+    return plan
 
 
 def temporal_predict(model, obs, cliff, rotations, core=1024, halo=720):

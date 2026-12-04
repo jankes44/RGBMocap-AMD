@@ -261,3 +261,11 @@ Keep legacy drift reduction separate and off in comparisons. Single-view metric
 depth/floor accuracy remains unverified. Reject fixed-original-Y fit because actual
 shuffle/walking experiments increased depth error. Preserve original motion and
 all finger coefficients; corrections/export use identical source-audited fitting.
+
+## 2026-12-04 — Refine foot angles from observations, keep locking separate
+Raw GVHMR ankle angle caused shuffle mismatch; existing correction preserved it.
+Use optional upstream FootMR heel/toe-conditioned refinement, not forced flat
+feet. Full435-frame trial improves image-angle median and reported raised toe;
+retain original result and avoid claims of perfect 3D angles or smoother motion.
+AMD uses conservative FP32 image batch1; temporal context unchanged. Preserve
+new correction preferences through validated prepare/person argument transport.

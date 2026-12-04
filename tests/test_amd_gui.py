@@ -30,7 +30,7 @@ def test_amd_defaults_and_unsupported_correction(monkeypatch,window):
     assert not window.motion_correction.isChecked()
     assert not window.motion_correction.isEnabled()
     assert not window.htd_refine.isEnabled()
-    assert not window.footmr_refine.isEnabled()
+    assert window.footmr_refine.isEnabled()
     assert window.handflow_refine.isEnabled()
     # Loading a saved moving-camera project must not silently change its setting.
     window.exmr_camera.setCurrentIndex(1)
@@ -60,7 +60,7 @@ def test_amd_rejects_optional_cuda_route(monkeypatch):
 
 def test_gui_utility_workers_use_amd(monkeypatch):
     monkeypatch.setenv('RGB_MOCAP_BACKEND','rocm')
-    for stage in ('diagnose','save_project','save_fbx','features','gvhmr','gvhmr_batch','handflow'):
+    for stage in ('diagnose','save_project','save_fbx','features','gvhmr','gvhmr_batch','handflow','footmr'):
         command=worker_command(stage)
         assert '.venv-amd' in command[0]
         assert command[-1]==stage
@@ -98,7 +98,7 @@ def test_real_amd_window_switches_without_optional_refinements(monkeypatch, tmp_
         w.model_choice.setCurrentIndex(w.model_choice.findData('gvhmr'))
         assert w.model_choice.currentData() == 'gvhmr'
         assert w.selected_result() == 'corrected_initial'
-        assert not any(c.isChecked() or c.isEnabled() for c in (w.htd_refine,w.footmr_refine))
+        assert not w.htd_refine.isChecked() and not w.htd_refine.isEnabled(); assert not w.footmr_refine.isChecked() and w.footmr_refine.isEnabled()
         assert w.handflow_refine.isEnabled() and not w.handflow_refine.isChecked()
         w.model_choice.setCurrentIndex(w.model_choice.findData('exmr'))
         assert w.selected_result() == 'corrected_initial'
@@ -128,7 +128,7 @@ def test_amd_cli_body_defaults_and_explicit_refinement_rejection(monkeypatch):
     assert result == 'corrected_initial'
     assert 'gvhmr' in stages and not {'refine', 'footmr', 'handflow'} & set(stages)
     args.htd = True
-    with pytest.raises(ValueError, match='HTD and FootMR'):
+    with pytest.raises(ValueError, match='HTD is not adapted'):
         stage_settings(args, {}, True)
 
 
@@ -177,3 +177,32 @@ def test_amd_gui_handflow_saved_for_both_precisions(monkeypatch, tmp_path, windo
         assert w.handflow_refine.isChecked()
     finally:
         w.close();w.deleteLater();QApplication.instance().processEvents()
+
+@pytest.mark.parametrize('model', ['gvhmr','gvhmr_fp32'])
+def test_amd_footmr_precedes_hands_and_contacts(monkeypatch,model):
+    from mocap.cli import parser
+    from mocap.cli_workflows import stage_settings
+    monkeypatch.setenv('RGB_MOCAP_BACKEND','rocm')
+    monkeypatch.setattr('mocap.cli_workflows.saved',lambda name:None)
+    args=parser().parse_args(['reconstruct','clip.mp4','--model',model,'--footmr','--handflow'])
+    stages,result,_=stage_settings(args,{},True)
+    assert result=='corrected_handflow_footmr_initial'
+    assert stages.index('gvhmr')<stages.index('footmr')<stages.index('handflow')<stages.index('correct')
+
+
+def test_amd_footmr_bounds_image_memory_without_altering_temporal_context(monkeypatch):
+    from mocap.footmr import resource_plan
+    monkeypatch.setattr('mocap.compute_policy.image_plan',lambda *args:{'image_batch':16,'core_frames':1024,'halo_frames':720})
+    monkeypatch.setenv('RGB_MOCAP_BACKEND','rocm')
+    assert resource_plan(8*2**30,8*2**30)==dict(image_batch=1,core_frames=1024,halo_frames=720)
+    monkeypatch.delenv('RGB_MOCAP_BACKEND')
+    assert resource_plan(8*2**30,8*2**30)['image_batch']==16
+
+def test_refinement_reconstruction_preserves_extended_correction_options():
+    from mocap.workflow_jobs import correction_arguments
+    from mocap.correction_settings import correction_options
+    from mocap.worker import correction_from_args
+    options=correction_options(dict(video_position=True,position_camera='stationary',body_smoothing=True,body_smoothing_ms=60,hand_smoothing=True,hand_smoothing_ms=80,drift_correction=True,drift_strength=25))
+    argv=correction_arguments(options)
+    encoded=argv[argv.index('--correction-options')+1]
+    assert correction_from_args(SimpleNamespace(correction_options=encoded))==options
