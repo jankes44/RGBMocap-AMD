@@ -269,3 +269,13 @@ feet. Full435-frame trial improves image-angle median and reported raised toe;
 retain original result and avoid claims of perfect 3D angles or smoother motion.
 AMD uses conservative FP32 image batch1; temporal context unchanged. Preserve
 new correction preferences through validated prepare/person argument transport.
+
+
+## 2026-12-04 — Faster FootMR without temporal/observation shortcuts
+Supersedes initial conservative FP32 image policy on tested RX7600 only. Use
+FP16 WholeBody image evaluation with batch ceiling4; keep CPU heatmap decoding
+and learned ankle sequence FP32. Full-clip measured maximum angular deviation
+0.014deg justified the automatic optimization. BF16 was less precise without
+speed benefit; SDPA gain too small to justify another backend adaptation. No
+frame skipping, model replacement, or removal of mirrored-image testing. Keep
+original projects/results and conservative behavior on other AMD hardware.

@@ -60,6 +60,8 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
         sources.append(Path(__file__).with_name('gvhmr_camera.py'))
     if stage == "footmr":
         sources.append(Path(__file__).with_name("footmr.py"))
+        sources.append(Path(__file__).with_name("amd_footmr.py"))
+        sources.append(Path(__file__).with_name("amd_attention.py"))
         sources.append(ROOT / "third_party/FootMR/hmr4d/utils/preproc/vitpose_pytorch/src/vitpose_infer/model_builder.py")
     if stage=='handflow':
         sources.extend(Path(__file__).with_name(n) for n in ('handflow.py','handflow_engine.py','hand_pose.py','hand_detail.py'))
@@ -103,10 +105,15 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
     if stage=='export':
         sources.extend(Path(__file__).with_name(name) for name in ('mixamo_rig.py','mixamo_data.py','mixamo_native.py','bvh_bind.py','source_pose_fit.py'))
     identity = {"stage": stage, "code": [(_worker_hash if _worker_hash and p == Path(__file__) else predecessor[p.name] if _legacy_routing and p.name in predecessor else non_generator[p.name] if stage!='export' and p.name in non_generator else code_hash(p)) for p in sources], "inputs": [], "models": []}
-    if stage in ('gvhmr','features'):
+    if stage in ('gvhmr','features','footmr'):
         import torch
-        from .amd_gvhmr import precision
-        identity['feature_precision'] = precision(torch, project)
+        if stage == 'footmr':
+            from .amd_runtime import enabled
+            from .amd_attention import supported
+            identity['feature_precision'] = 'fp16' if enabled() and supported(torch) else 'fp32'
+        else:
+            from .amd_gvhmr import precision
+            identity['feature_precision'] = precision(torch, project)
         identity['runtime']=[str(torch.__version__),torch.version.cuda,torch.backends.cudnn.version(),
                              torch.cuda.get_device_name() if torch.cuda.is_available() else 'no_cuda',
                              os.environ.get('RGB_MOCAP_WORKER_THREADS'),os.environ.get('RGB_MOCAP_COMPUTE_MODE')]

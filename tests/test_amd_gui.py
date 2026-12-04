@@ -194,7 +194,8 @@ def test_amd_footmr_bounds_image_memory_without_altering_temporal_context(monkey
     from mocap.footmr import resource_plan
     monkeypatch.setattr('mocap.compute_policy.image_plan',lambda *args:{'image_batch':16,'core_frames':1024,'halo_frames':720})
     monkeypatch.setenv('RGB_MOCAP_BACKEND','rocm')
-    assert resource_plan(8*2**30,8*2**30)==dict(image_batch=1,core_frames=1024,halo_frames=720)
+    monkeypatch.setattr('mocap.amd_footmr.image_settings',lambda *args:('fp16',4))
+    assert resource_plan(8*2**30,8*2**30)==dict(image_batch=4,image_precision='fp16',core_frames=1024,halo_frames=720)
     monkeypatch.delenv('RGB_MOCAP_BACKEND')
     assert resource_plan(8*2**30,8*2**30)['image_batch']==16
 

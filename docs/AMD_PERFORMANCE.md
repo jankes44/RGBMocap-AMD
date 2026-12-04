@@ -257,3 +257,23 @@ excluded. Increased steps made small pose changes without resolving the reported
 palm-direction error. These are stage-only timings, not full-run benchmarks or
 accuracy scores. The actual fix uses already-computed HaMeR wrist orientation;
 it needs no extra image evaluations and preserves existing finger predictions.
+
+
+## FootMR image inference (2026-12-04)
+RX 7600, pinned Windows ROCm runtime. A 32-frame sample retained WholeBody's
+flip test and identical crops. Warm detection times: FP32 batch1 8.10s, batch2
+8.02s; FP16 batch1 1.69s, batch2 1.35s, batch4 1.12s; BF16 batch2 1.39s.
+FP16 batch4 foot observations differed by at most0.020px on this sample.
+BF16 differed more and did not improve speed. Experimental SDPA batch4 1.07s
+was only marginally faster; it is not enabled for FootMR.
+
+Full435-frame fresh production-worker test:26.5s detection/refinement,32.7s
+including worker setup, versus prior133.8s/138.4s respectively. Peak allocated
+VRAM2.54GiB, reserved2.62GiB, sampled worker RAM3.02GiB (not whole-PC usage).
+Local ankle rotation differences versus original FP32: median0.002deg,
+p99 0.006deg, maximum0.014deg; root, shape and all other body rotations exact.
+Projected sole-angle median stays8.02deg and frame320 raised foot4.26deg against
+the original detector observations; these are not independent ground truth.
+This changes image inference only. No frame skipping, reduced flip testing,
+temporal precision reduction, or finger changes. Cached body/hand/export timings
+are excluded. No new standalone FBX import was tested for this optimization.

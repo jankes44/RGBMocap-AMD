@@ -847,3 +847,26 @@ corrected_handflow_initial and corrected_handflow_footmr_initial pass currentnes
 and prepared export checks.137 tests+4 subtests passed. No standalone FBX import
 or fresh FP32 body inference tested; FP32 scheduling unit-tested, FootMR itself
 uses FP32 for both body profiles. Final project projects/AMD-Shuffle-FootMR.
+
+
+## FootMR optimization — 2026-12-04
+Implemented scoped FP16 WholeBody image inference on the pinned RX7600 runtime,
+up to4 images/batch; low-memory mode or measured low headroom uses1. Existing OOM
+retry retained. Temporal FootMR and heatmap decoding remain FP32; full435 frames,
+flip augmentation and temporal context retained. Unverified AMD profiles retain
+FP32/batch1; CUDA numerical path unchanged. Cache identities bind helper code,
+image precision, runtime and image batch (keypoint cache). Prior user comparison
+projects are untouched; trials are isolated in work/footmr-speed-full.
+
+32-frame sweep: FP32b1/b2 8.10/8.02s, FP16b1/b2/b4 1.69/1.35/1.12s,
+BF16b2 1.39s. FP16 SDPA b4 1.07s was marginal; rejected extra backend complexity.
+Full435-frame production worker:26.5s inner stage,32-33s including startup vs
+previous133.8s/138.4s. Peak allocated2.539GiB/reserved2.621GiB; sampled worker
+RAM3.022GiB. Foot observation max delta0.125px; ankle angular median0.002deg,
+p99 0.006deg,max0.014deg; root, shape and nonankle pose exactly equal. Projected
+foot-angle median remains8.02deg; screenshot320 raised foot4.26deg. Reference is
+original FP32 FootMR/its image observations, not ground truth. Fingers and final
+contact/export logic unchanged; no new FBX import or full GUI replay in this task.
+Evidence: work/footmr-speed-{sweep,full,angle-report}.json, final-worker.log,
+cache.log. Normal worker fresh inference and immediate cache-hit verified.
+Final scoped regressions:49 tests +4 subtests passed. Latest worker31.844s; immediate cache hit.

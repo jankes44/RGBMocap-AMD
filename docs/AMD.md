@@ -103,9 +103,8 @@ small hash-pinned GVHMR inference support files separately from checkpoints.
 This AMD route uses a static camera. FP16 uses mixed-precision ViTPose/HMR2
 features on the tested RX 7600 profile, keeping temporal inference and CPU
 decoding FP32. FP32 retains the original feature precision. Other untested
-hardware profiles retain FP32 even with the FP16 choice. **HTD Refine** and
-**FootMR** remain disabled because those add-ons are not adapted. **Motion
-Correction**, preview and export remain available.
+hardware profiles retain FP32 even with the FP16 choice. **HTD Refine** remains disabled. Optional **FootMR** ankle refinement is now
+available on AMD; see below. **Motion Correction**, preview and export remain available.
 
 ### Optional HandFlow finger tracking
 
@@ -149,8 +148,8 @@ See [measured performance](AMD_PERFORMANCE.md). Finger estimates can still be
 wrong when hands are small, blurred or hidden; this is not validated sign-language
 capture.
 
-The disabled HTD and FootMR checkboxes refer to temporal body refinement and
-feet/ankle refinement, respectively. Neither is required for HandFlow or Motion
+HTD refers to temporal body refinement and remains disabled on AMD. FootMR
+refines feet/ankles and is optional. Neither is required for HandFlow or Motion
 Correction.
 
 ### Body smoothing
@@ -446,12 +445,19 @@ FootMR is optional and defaults off. Download its checkpoint and ViTPose WholeBo
 through Model Manager; this is approximately2.73GB of additional weights. The
 full-body model, finger tracking and foot locking are separate stages.
 
-The AMD route keeps FootMR and WholeBody detection in FP32, uses image batch1,
-and preserves the full temporal context. Only ankle rotations are replaced;
+On the verified RX 7600 runtime, WholeBody detection uses FP16 with up to four
+source frames per batch. Heatmap decoding and temporal FootMR remain FP32; every
+frame, mirrored-image testing and full temporal context are retained. Other AMD
+profiles retain FP32/batch1. Low memory reduces batching, with existing OOM retry.
+Only ankle rotations are replaced;
 HandFlow then merges fingers/wrists and contact correction runs afterward.
 The original result remains available by unchecking FootMR.
 
-RX7600 full435-frame shuffle trial:133.8s for foot detection/refinement. Median
+RX7600 full435-frame shuffle trial: the original FP32 foot detection/refinement
+took133.8s; the optimized path took26.5s, or32.7s including normal worker setup.
+Maximum ankle rotation difference from the original FootMR result was0.014degrees
+over both feet/all frames. This is numerical agreement on one clip, not a general
+accuracy guarantee. Peak allocated VRAM was2.54GiB. Median
 projected heel-to-forefoot angular disagreement with WholeBody observations fell
 16.45->8.02degrees; screenshot frame320's raised foot fell24.32->4.26degrees.
 These are image-observation checks, not independent 3D ground truth or proof every

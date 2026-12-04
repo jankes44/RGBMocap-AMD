@@ -13,12 +13,15 @@ from .motion_tools import RESULTS, result_sources
 
 
 def resource_plan(free_vram, available_ram):
-    """FP32 quality is fixed. Only image batch size and sequence core vary."""
+    """Keep temporal FP32/context; use measured AMD image settings when supported."""
     from .compute_policy import image_plan
     plan = image_plan('footmr',free_vram,available_ram)
     from .amd_runtime import enabled
     if enabled():
-        plan['image_batch'] = 1  # Verified FP32 WholeBody footprint on RX 7600.
+        from .amd_footmr import image_settings
+        requested = 1 if plan.get('mode') == 'low_memory' else plan['image_batch']
+        precision, batch = image_settings(free_vram, available_ram, requested)
+        plan['image_precision'], plan['image_batch'] = precision, batch
     return plan
 
 
@@ -65,6 +68,10 @@ def extract_keypoints(project, plan, emit):
                  (project / "input.mp4", project / "tracking.npz", BY_KEY['vitpose_wholebody'].path)]
     # Include adapter code so preprocessing fixes invalidate observations.
     signature.append(sha256(Path(__file__)))
+    signature.append(sha256(Path(__file__).with_name('amd_footmr.py')))
+    signature.append(sha256(Path(__file__).with_name('amd_attention.py')))
+    signature.append({'image_precision': plan.get('image_precision', 'fp32'),
+                      'image_batch': plan['image_batch']})
     from .paths import UPSTREAM
     signature.append(sha256(UPSTREAM / "FootMR/hmr4d/utils/preproc/vitpose_pytorch/src/vitpose_infer/model_builder.py"))
     signature = json.loads(json.dumps(signature))
@@ -100,12 +107,14 @@ def extract_keypoints(project, plan, emit):
                     batch=value
                     plan['image_batch']=batch
                     pose.batch_size=batch
-                output=retry_cuda(lambda size:pose.extract(crops[offset:offset+size],adjusted[offset:offset+size]),count,reduced)
+                from .amd_footmr import image_precision
+                with image_precision(pose.pose, plan.get('image_precision', 'fp32')):
+                    output=retry_cuda(lambda size:pose.extract(crops[offset:offset+size],adjusted[offset:offset+size]),count,reduced)
                 results.append(output)
                 offset += len(output)
             first += len(frames)
             emit("progress", stage="footmr", current=first, total=len(boxes),
-                 message=f"FootMR: detecting foot keypoints (batch {batch})")
+                 message=f"FootMR: detecting foot keypoints ({plan.get('image_precision', 'fp32')}, batch {batch})")
     finally:
         reader.close()
     keypoints = torch.cat(results)
