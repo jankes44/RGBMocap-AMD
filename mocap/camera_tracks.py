@@ -77,7 +77,7 @@ def paired_reference(project,cancelled,cache):
     from .result_artifacts import file_stat,artifacts_current
     if not artifacts_current(project,'initial'):raise ValueError('Original motion preview is stale. Use Prepare Preview.')
     prior=cache.get(str(project)) if cache is not None else None
-    if prior and prior.get('schema')==2 and all(file_stat(project/name)==stamp for name,stamp in prior['sources'].items()):return prior
+    if prior and prior.get('schema')==3 and all(file_stat(project/name)==stamp for name,stamp in prior['sources'].items()):return prior
     environment=dict(os.environ,CUDA_VISIBLE_DEVICES='',OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1')
     process=subprocess.Popen(worker_command('camera_reference','--project',str(project)),stdout=subprocess.PIPE,stderr=subprocess.PIPE,
         env=environment,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
@@ -153,7 +153,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
         matrix=np.eye(4);matrix[:3,:3]=raw[0,:3,:3]@np.asarray(world['scene_basis'],float).T
         matrix[:3,3]=-matrix[:3,:3]@np.array([0.,world['camera_height'],0.])
         camera=dict(world_to_camera=validate_transform(matrix),K=world['intrinsics'])
-    if camera is None and group is None and model in ('exmr','gvhmr') and not had_scene:
+    if camera is None and group is None and model in ('exmr','gvhmr','gvhmr_fp32') and not had_scene:
         camera=paired_reference(project,cancelled,reference_cache)
         for name,stamp in camera['sources'].items():dependencies[project/name]=stamp
     if camera is None:raise ValueError('Saved camera is unavailable or stale. Use Prepare Preview.')
@@ -194,6 +194,22 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
         matrices=matrices@np.linalg.inv(transform)
         items=[record('Camera 1',camera['K'],[state['width'],state['height']],matrices,saved['start'],saved['fps'],'Native DroidCalib/Metric3D camera trajectory; metric scale is estimated')]
         note='Estimated moving camera from masked DroidCalib and Metric3D; tracking and scale can drift.'
+    elif model in ('gvhmr','gvhmr_fp32') and (project/'gvhmr_camera.json').is_file():
+        policy=read(tracked(project/'gvhmr_camera.json'))
+        from .gvhmr_camera import validate_saved
+        tracked(project/'hmr4d_results.pt')
+        validate_saved(project,policy)
+        name=policy['rotations_file']
+        if Path(name).name!=name:raise ValueError('Invalid GVHMR camera filename')
+        r=load_array(tracked(project/name));valid_rotations(r)
+        if len(r)!=state['frames']:raise ValueError('GVHMR camera frame count changed')
+        rotations=r@r[0].T@base[:3,:3]
+        m=np.tile(np.eye(4),(len(r),1,1));m[:,:3,:3]=rotations
+        center=-base[:3,:3].T@base[:3,3];m[:,:3,3]=-np.einsum('tij,j->ti',rotations,center)
+        static_camera=bool(policy['static'])
+        note='Background-estimated GVHMR camera rotation; no measured camera translation.'
+        if policy.get('uncertain_intervals'):warning=f"Camera tracking held rotation in {policy['uncertain_intervals']} uncertain intervals."
+        items=[record('Camera 1',camera['K'],[state['width'],state['height']],m,state['start'],state['fps'],note)]
     elif model in ('flowhmr','exmr'):
         root=group or project;meta=read(tracked(root/'project.json'))
         if model=='flowhmr':
@@ -236,6 +252,19 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
     else:
         items=[record('Camera 1',camera['K'],[state['width'],state['height']],base,state['start'],state['fps'],'Saved reference camera; no dynamic camera track exposed')]
         note='Saved reference camera only; no dynamic camera translation is available.'
+    # Single-actor video diagnostics use the native incam/world pairing. Keep
+    # it separate from estimated cameras so it cannot become a fake SLAM path.
+    from .amd_runtime import enabled as amd_enabled
+    if amd_enabled() and group is None and model in ('gvhmr','gvhmr_fp32'):
+        paired=paired_reference(project,cancelled,reference_cache)
+        for name,stamp in paired['sources'].items():dependencies[project/name]=stamp
+        projection=paired.get('projection_matrices')
+        if projection is not None:
+            projection=np.asarray(projection,float)
+            if projection.shape!=(state['frames'],4,4):raise ValueError('Invalid GVHMR projection mapping')
+            valid_rotations(projection[:,:3,:3])
+            items[0]['projection_matrices']=projection
+            note+=' Video overlay uses original camera-space pose mapping; world correction can shift it.'
     align_source = None
     if group is None:
         alignment_path = project/FILENAME
@@ -252,6 +281,7 @@ def load(project,group=None,cancelled=lambda:False,reference_cache=None):
         world=np.asarray(alignment)
         inverse=np.linalg.inv(world)
         items=[dict(item, matrices=item['matrices']@inverse,
+                    **({'projection_matrices':item['projection_matrices']@inverse} if 'projection_matrices' in item else {}),
                     displacement=None if item['displacement'] is None else item['displacement']@world[:3,:3].T)
                for item in items]
     if cancelled():return None

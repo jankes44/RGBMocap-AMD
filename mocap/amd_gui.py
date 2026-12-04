@@ -8,7 +8,9 @@ def apply(window, defaults=False):
         window.setWindowTitle('RGB MoCap | AMD Motion Workspace')
         window.compute_mode.setCurrentIndex(window.compute_mode.findData('low_memory'))
         window.exmr_camera.setCurrentIndex(window.exmr_camera.findData(True))
-    window.model_choice.setToolTip('AMD workflows: ExMR, GVHMR FP16, GVHMR FP32 and InstantHMR.')
+    window.model_choice.setToolTip('AMD workflows: ExMR, GVHMR FP16, GVHMR FP32 and InstantHMR. GVHMR automatically estimates background camera rotation during reconstruction; metric camera translation is not recovered.')
+    if hasattr(window,'video_overlay'):
+        window.video_overlay.setToolTip('Show tracked people, observations and the selected skeleton. AMD GVHMR uses the original camera-space pose mapping for the video overlay; this is separate from the background camera path. World-space motion correction, including drift correction, can shift the overlay. Display only.')
     for control in (window.htd_refine, window.footmr_refine):
         control.setEnabled(False)
         if 'not available on AMD' not in control.text():

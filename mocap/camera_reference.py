@@ -11,7 +11,7 @@ def reference(project):
     project=Path(project).resolve()
     state=json.loads((project/'project.json').read_text(encoding='utf-8'))
     model=state.get('pipeline',{}).get('model')
-    if model not in ('exmr','gvhmr'):raise ValueError('Paired source camera is unsupported for this model.')
+    if model not in ('exmr','gvhmr','gvhmr_fp32'):raise ValueError('Paired source camera is unsupported for this model.')
     if not artifacts_current(project,'initial'):raise ValueError('Original motion preview is stale. Use Prepare Preview.')
     alignment=read_alignment(project)
     names=['hmr4d_results.pt','initial_joints.npz','initial_mesh.json','tracking.npz']
@@ -48,6 +48,16 @@ def reference(project):
     if pelvis.shape!=(3,) or not np.isfinite(pelvis).all():raise ValueError('Invalid original pelvis pivot.')
     rotation=lambda params:Rotation.from_rotvec(params['global_orient'][0].numpy()).as_matrix()
     matrix=paired_camera(rotation(world),rotation(incam),world['transl'][0].numpy(),incam['transl'][0].numpy(),pelvis)
+    from .amd_runtime import enabled as amd_enabled
+    projection=None
+    if amd_enabled() and model in ('gvhmr','gvhmr_fp32'):
+        # A diagnostic coordinate mapping between the ORIGINAL paired outputs,
+        # not background camera motion and never fitted to corrected motion.
+        rw=Rotation.from_rotvec(world['global_orient'].numpy()).as_matrix()
+        rc=Rotation.from_rotvec(incam['global_orient'].numpy()).as_matrix()
+        projection=np.tile(np.eye(4),(len(rw),1,1))
+        projection[:,:3,:3]=rc@rw.transpose(0,2,1)
+        projection[:,:3,3]=incam['transl'].numpy()+pelvis-np.einsum('tij,tj->ti',projection[:,:3,:3],world['transl'].numpy()+pelvis)
     centers=None
     if model=='exmr':
         align=np.asarray(saved['reference_rotation'])@np.asarray(saved['first_rotation']).T
@@ -69,8 +79,8 @@ def reference(project):
     if (not artifacts_current(project,'initial') or read_alignment(project)!=alignment
             or any(file_stat(project/name)!=stamp for name,stamp in sources.items())):
         raise ValueError('Original camera inputs changed while loading.')
-    return dict(schema=2,world_to_camera=validate_transform(matrix).tolist(),K=k,sources=sources,
-        centers=None if centers is None else centers.tolist(),start=state['start'],fps=state['fps'])
+    return dict(schema=3,world_to_camera=validate_transform(matrix).tolist(),K=k,sources=sources,
+        projection_matrices=None if projection is None else projection.tolist(), centers=None if centers is None else centers.tolist(),start=state['start'],fps=state['fps'])
 
 
 def main():

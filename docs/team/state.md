@@ -702,3 +702,50 @@ Review copy: projects/AMD-Shuffle-DriftComparison, saved100%, frame323. Original
 projects/videoplayback_4e1ed1a5c06f9c_project preserved. Lower percentages or0% +
 Apply Correction allow comparison within the copy. Existing body/hand/face40ms
 preferences retained. No previous signing/Hunchback projects regenerated.
+
+
+## GVHMR background camera and overlay correction — 2026-12-04
+Implemented AMD-only automatic CPU masked background rotation estimation in
+mocap/gvhmr_camera.py. SIFT plus forward/backward LK fallback, robust rotation
+fit with held-out residuals, calibrated COLMAP for parallax, ~4Hz sampling and
+SO(3) interpolation. All registered actor boxes excluded. Unknown intervals
+hold rotation and are disclosed. Stationary classification >=80% accepted and
+<0.1deg accumulated excursion; then identity input suppresses tracking noise.
+Supplies GVHMR angular velocity and static_cam policy, including OOM fallback.
+Rotation/motion SHA256 receipt validated by preview and stage-cache reuse.
+No metric camera translation; no new model or package download. CUDA math
+unchanged. Drift correction remains separate and optional, default off.
+
+Single-actor AMD GVHMR video overlay now uses original per-frame global/incam
+root mappings, separately from camera gizmos/export. No corrected-pose fitting
+and no modification of motion. Corrections can still offset the overlay.
+Shared-scene overlay behavior unchanged. Native incam joint error on shuffle
+median16.10px; previous raw-world/fixed-camera110.37px; corrected mapping16.10px.
+With body/contact correction, drift0 improves120.38->37.81px median across435
+frames; drift100 still83.75px because it deliberately alters world travel.
+Comparison is to confident ViTPose joints, not ground-truth motion capture.
+
+Verified fresh shuffle reconstruction+HandFlow+correction/export on RX7600;
+435frames,48/55 background intervals accepted,7 uncertain (blank walls), measured
+excursion0.0163deg => stationary. Raw body parameters exactly match the old
+fixed-camera result: camera estimation does NOT cure its world trajectory drift.
+Fresh official GVHMR tennis sample:313 canonical30fps frames,39/39 intervals
+accepted,0.8806deg handheld rotation; moving-camera GVHMR completed. Final
+motion/correction/preview pass also ran with bound camera receipt. Tested mild
+handheld footage, not large translations/zooms/cuts; no quality ground truth.
+
+99 scoped tests passed. GUI playback/render checked all435 shuffle,313 tennis,
+and271 previous signing frames with matching video/3D indices and no mesh
+errors. Final shuffle restored body/hand40ms, drift off; Apply Correction and
+prepared export passed, face tracking refreshed435/435 frames automatically.
+No standalone FBX/Blender import was run for this change. Previous signing
+motion was only replayed, not re-inferred. Evidence: work/background-camera-gui.json,
+camera-regression-tests.log, shuffle-overlay-{errors,fixed-errors}.json,
+camera-shuffle.log, camera-tennis*.log and per-project camera receipts.
+Review projects: projects/AMD-Shuffle-BackgroundCamera and AMD-Camera-Tennis.
+Original shuffle and AMD-Shuffle-DriftComparison preserved.
+
+Final CLI/attention/camera regression run:34 tests and39 subtests passed (includes
+six camera tests already counted above). Both earlier-sign271 and new-shuffle435
+face archives pass source-identity validation. Final review copy has body/hand
+40ms enabled and drift disabled. No finger/face inference algorithm was changed.

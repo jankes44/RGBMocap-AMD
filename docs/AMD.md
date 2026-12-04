@@ -366,3 +366,34 @@ legs/root as usual. Foot contact targets are rebuilt on the adjusted trajectory.
 This is a user-selected in-place assumption, not measured camera recovery: it
 can remove deliberate walking or travel. Use a lower percentage or disable it
 for moving performances. Original inference files remain untouched.
+
+
+### GVHMR background camera estimation and video overlay
+
+AMD GVHMR FP16/FP32 now estimate camera rotation from the working video's
+background during **Reconstruct 3D**, automatically. No extra weights are
+needed. Registered actor boxes are excluded from feature matching. Calibrated
+geometry handles parallax; rotation-only fits handle stationary/panning footage.
+Unreliable intervals hold the last orientation and are reported in the Console
+and camera preview. Mostly blank backgrounds, occlusion, zoom and scene cuts
+can defeat this estimate. It is not metric camera-position recovery or full SLAM.
+Legacy GVHMR static/moving camera labels do not override this automatic AMD
+classification. The standard CUDA workflow keeps its previous fixed-camera path.
+
+This supplies GVHMR's native rotation input; it does not guarantee accurate world
+travel. On the tested shuffle, the background confirms a stationary camera and
+the raw body result is unchanged. **Drift Correction** remains a separate,
+optional stationary-performance assumption, off by default.
+
+Single-actor AMD GVHMR video overlays now use the original paired camera-space
+pose mapping instead of projecting every world-space frame through frame one's
+reference camera. This mapping is a diagnostic coordinate conversion, not the
+background camera path; it is never exported as measured camera motion. The
+selected body's correction still appears in the overlay, so drift/contact
+correction can move it away from the image. Shared-scene overlays retain their
+existing shared-camera behavior.
+
+Local validation covered all 435 shuffle frames, 313 canonical frames of the
+[upstream tennis example](https://github.com/zju3dv/GVHMR/blob/main/docs/example_video/tennis.mp4)
+with mild handheld movement, and playback of the previous 271-frame signing
+clip. This does not establish accuracy on fast camera travel, zooms or cuts.

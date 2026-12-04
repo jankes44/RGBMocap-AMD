@@ -183,7 +183,8 @@ def stage_settings(args, state, corrected):
     if model != 'exmr' and args.smoothing is not None:
         raise ValueError('--smoothing applies to ExMR.')
     if model in ('gvhmr','gvhmr_fp32'):
-        if args.camera == 'moving':
+        from .amd_runtime import enabled as amd_camera
+        if args.camera == 'moving' and not amd_camera():
             raise ValueError('The GVHMR workflow uses a fixed camera. Use --camera static.')
         pipeline = state.get('pipeline', {})
         existing = pipeline.get('result')

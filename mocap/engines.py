@@ -289,12 +289,21 @@ def gvhmr(project: Path, emit) -> Path:
             "K_fullimg": torch.from_numpy(tracking["K"])[None].expand(len(bbx), 3, 3),
             "cam_angvel": torch.tensor([1, 0, 0, 0, 1, 0], dtype=torch.float32)[None].expand(len(bbx), 6),
             "f_imgseq": features_tensor}
+    static_cam = True
+    from .amd_runtime import enabled as amd_enabled
+    if amd_enabled():
+        from .gvhmr_camera import prepare as prepare_camera
+        angular, static_cam = prepare_camera(project, emit)
+        data['cam_angvel'] = torch.from_numpy(angular)
     emit("progress", stage="gvhmr", message="Reconstructing initial 3D motion", current=2, total=3)
     from .gvhmr_attention import predict
-    result=predict(model,data,project,emit)
+    result=predict(model,data,project,emit,static_cam=static_cam)
     from hmr4d.utils.net_utils import detach_to_cpu
     target = project / "hmr4d_results.pt"
     save_tensor(detach_to_cpu(result), target)
+    if amd_enabled():
+        from .gvhmr_camera import commit
+        commit(project, target)
     return target
 
 

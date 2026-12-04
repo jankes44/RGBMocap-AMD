@@ -232,3 +232,23 @@ local pose unchanged by the detrending helper. Recompute foot targets after
 this pass. Mirror it in export source audit and hash freshness. Default off
 preserves previous motion. User must choose this stationary-performance prior;
 it does not infer actual camera motion or distinguish intentional locomotion.
+
+
+### 2026-12-04: Background rotation and camera-space overlay are separate
+GVHMR consumes camera angular velocity, not measured camera translation. AMD
+now computes masked SIFT/LK matches on canonical frames at ~4 Hz, with robust
+rotation fits validated on held-out correspondences or calibrated COLMAP
+two-view geometry for parallax. Insufficient/ambiguous intervals hold rotation
+and are reported. Stationary classification requires >=80% accepted intervals
+and <0.1 degree accumulated excursion; suppress tiny rotation noise only after
+that evidence. Drift correction stays opt-in; do not silently flatten travel.
+No new weights/packages; pinned pycolmap3.11.1 was already installed.
+
+The shuffle's camera-space pose has16.1px median joint error, but its original
+world prediction through the first-frame camera has110.4px. Fix single-actor
+AMD video overlays using original per-frame global/incam root mappings. These
+mappings are not visual odometry, do not modify inference, and must never be
+used as physical camera gizmos/export paths. Keep selected local/body corrections
+visible, even when they worsen image alignment. Preserve upstream CUDA behavior.
+Camera receipts bind the rotation file and successful motion output by SHA-256;
+missing/mismatched receipts invalidate the AMD GVHMR stage cache.

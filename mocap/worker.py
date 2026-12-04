@@ -56,6 +56,8 @@ def fingerprint(stage, project, result="auto", _worker_hash=None, _legacy_routin
     sources = [Path(__file__), Path(__file__).with_name("engines.py"), Path(__file__).with_name("export.py"), Path(__file__).with_name("mesh_data.py"), ROOT / "requirements-windows.txt",Path(__file__).with_name('compute_policy.py')]
     if stage in ('track','pva','features','gvhmr','refine','footmr','handflow'):
         sources.append(Path(__file__).with_name('memory_mode.py'))
+    if stage == 'gvhmr':
+        sources.append(Path(__file__).with_name('gvhmr_camera.py'))
     if stage == "footmr":
         sources.append(Path(__file__).with_name("footmr.py"))
         sources.append(ROOT / "third_party/FootMR/hmr4d/utils/preproc/vitpose_pytorch/src/vitpose_infer/model_builder.py")
@@ -334,6 +336,14 @@ def main() -> int:
                 *[f'{kind}_{suffix}.json' for kind in result_sources(args.result) if kind.startswith('corrected_') for suffix in ('sources','correction')],
                 *[f'{kind}_contacts.npz' for kind in result_sources(args.result) if kind.startswith('corrected_')]]
         has_companions = has_valid_hands and all((project / name).is_file() for name in companions.get(args.stage, ()))
+        if args.stage=='gvhmr':
+            from .amd_runtime import enabled as amd_camera
+            if amd_camera():
+                from .gvhmr_camera import validate_saved
+                try:
+                    validate_saved(project,json.loads((project/'gvhmr_camera.json').read_text(encoding='utf-8')))
+                except (OSError,ValueError,KeyError,TypeError):
+                    has_companions=False
         if has_companions and args.stage in ('correct','export'):
             from .result_artifacts import stage_results_current
             has_companions=stage_results_current(args.stage,project,args.result)

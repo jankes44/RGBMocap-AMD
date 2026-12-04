@@ -102,7 +102,8 @@ class CameraCanvas(VideoView):
         cameras=tool.data['cameras'];camera=cameras[min(max(0,ci),len(cameras)-1)]
         # Approximate displacement is a camera-gizmo aid, not a replacement for
         # the saved projection used to inspect the source/correction overlay.
-        matrix=at(camera,view.scene_time,0)
+        overlay_camera=dict(camera,matrices=camera.get('projection_matrices',camera['matrices']))
+        matrix=at(overlay_camera,view.scene_time,0)
         self.pair=(camera,matrix,intrinsics_at(camera,view.scene_time),list(actors(view)) if ready else [])
         self.frame=source.frame;self.source_size=source.source_size;self.index=source.index;self.update();source.update()
     def paintEvent(self,event):
@@ -409,7 +410,7 @@ class CameraTools:
                 camera,matrix,k,paired_actors=pair
                 if matrix is None:message='Outside saved camera timing.'
                 else:
-                    if labels:message=camera['name']+' | saved camera / displayed source frame'
+                    if labels:message=camera['name']+(' | original camera-space pose mapping' if 'projection_matrices' in camera else ' | saved camera / displayed source frame')
                     if bones:
                         painter.setClipRect(rect);width,height=camera['size']
                         for points,parents,color in paired_actors:
