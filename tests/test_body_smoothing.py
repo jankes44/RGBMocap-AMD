@@ -25,13 +25,14 @@ def test_chunk_boundary_continuity_and_constant_pose():
     assert np.max(np.abs(np.diff(out[120:135],2,axis=0)))<1e-6
 
 
-def test_preserves_fingers_shape_and_source_tensors():
+@pytest.mark.parametrize('strength_ms',[40,60,80])
+def test_preserves_fingers_shape_and_source_tensors(strength_ms):
     import torch
     rng=np.random.default_rng(42)
     params={k:torch.tensor(rng.normal(0,.01,(40,n)),dtype=torch.float32) for k,n in
         [('body_pose',63),('global_orient',3),('transl',3),('betas',10),('left_hand_pose',45),('right_hand_pose',45)]}
     snapshots={k:v.clone() for k,v in params.items()}
-    result=apply(params,30)
+    result=apply(params,30,strength_ms)
     for key in params:
         assert torch.equal(params[key],snapshots[key])
     for key in ('betas','left_hand_pose','right_hand_pose'):
@@ -57,3 +58,48 @@ def test_fps_scaling_matches_physical_smoothing_duration():
         value=np.zeros((len(t),3));value[:,0]=.4*np.sin(2*np.pi*t)
         outputs.append(rotations(value,fps)[::fps//30])
     np.testing.assert_allclose(outputs[0][8:-8],outputs[1][8:-8],atol=2e-4)
+
+
+@pytest.mark.parametrize('strength_ms',[40,60,80])
+def test_options_roundtrip_and_strength_while_disabled(strength_ms):
+    options=correction_options({'body_smoothing':True,'body_smoothing_ms':strength_ms})
+    assert options.get('body_smoothing_ms',40)==strength_ms
+    assert correction_options(options)==options
+    options['body_smoothing']=False
+    assert correction_options(options).get('body_smoothing_ms',40)==strength_ms
+
+
+def test_strength_changes_body_smoothing():
+    t=np.arange(121)/30
+    value=np.zeros((len(t),3));value[:,0]=.1*np.sin(2*np.pi*5*t)
+    energy=[np.std(rotations(value,30,ms)[10:-10,0]) for ms in (40,60,80)]
+    assert energy[0]>energy[1]>energy[2]
+
+
+@pytest.mark.parametrize('strength_ms',[0,41,60.5,float('nan'),'60'])
+def test_rejects_unsupported_strength(strength_ms):
+    with pytest.raises(ValueError):correction_options({'body_smoothing_ms':strength_ms})
+    with pytest.raises(ValueError):rotations(np.zeros((10,3)),30,strength_ms)
+
+
+def test_gui_restores_saved_strength_without_emitting_changes():
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QApplication,QCheckBox,QComboBox,QDoubleSpinBox
+    from mocap.gui import MainWindow
+    app=QApplication.instance() or QApplication([])
+    controls=SimpleNamespace(update_correction_description=lambda:None)
+    for key in ('foot_lock','hand_lock','body_contact','body_smoothing','auto_floor'):
+        setattr(controls,key,QCheckBox())
+    for key in ('floor_height','pelvis_offset'):setattr(controls,key,QDoubleSpinBox())
+    for key,values in [('correction_mode',['flat','multi_level']),('correction_preset',['weak','normal','strong']),('body_smoothing_strength',[40,60,80])]:
+        combo=QComboBox()
+        for value in values:combo.addItem(str(value),value)
+        setattr(controls,key,combo)
+    changes=[];controls.body_smoothing_strength.currentIndexChanged.connect(changes.append)
+    for ms in (60,80,40):
+        MainWindow.restore_correction_options(controls,{'body_smoothing':True,'body_smoothing_ms':ms})
+        assert controls.body_smoothing_strength.currentData()==ms
+        assert controls.body_smoothing.isChecked()
+    assert changes==[]
+    MainWindow.restore_correction_options(controls,{'body_smoothing':True})
+    assert controls.body_smoothing_strength.currentData()==40

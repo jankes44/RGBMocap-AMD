@@ -469,3 +469,23 @@ Track Face/Animate Face and Body Smoothing ON; baseline smoothing OFF. During
 copy validation Track Face was off in copied view settings; restored via GUI,
 which reused the intact existing capture. Both projects framed from the front
 at frame73. exports/Sign-BodySmooth40.fbx is the smoothed skeleton export.
+
+## Adjustable body smoothing - verified (2026-12-04)
+User requested GUI strength selection without finger changes. Added 40/60/80 ms
+selector beside Body Smoothing. Saved per-project correction strength defaults
+to40 for old projects, persists even while disabled, and is shared by correction
+and export's independent source-preservation audit. Changing selection marks the
+old result stale; Apply Correction is required. CLI --body-smoothing-ms mirrors
+GUI choices and rejects unsupported values. Finger policy/model unchanged.
+
+Actual GUI runs on AMD-Sign-BodySmooth40 completed60,80,40 ms in27.30,26.52,26.55s.
+All271-frame correction/preview preparations passed. Both finger tensors and
+shape are exactly equal to the original at all strengths. Each retained542
+contact samples, no warnings; full-lock surface error max0.248/0.247/0.246mm for
+40/60/80. First-sign angular acceleration proxy0.08854/0.07190/0.06048 respectively.
+Evidence: work/body-strength-gui.json and body-strength-verification.json. Saved
+options checked after each GUI selection. UI restore test verifies all strengths
+and legacy40 default without unwanted signals. Regression suite79 passed,1skip,
+11subtests; additional GUI restore test passed afterward (80 total scoped tests).
+Project reopened/checked at40 ms with the new selector, face capture enabled and
+front review camera. User can change strength then Apply Correction; no AI rerun.

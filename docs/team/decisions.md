@@ -168,3 +168,10 @@ source predictions so unchecking and Apply Correction reconstructs the original
 route. Compare the candidate in a separate project and retain source-preservation
 export audits against the requested smoothed reference, rather than disabling
 the audit. Foot locks must be measured after the smoothing/contact pipeline.
+
+## 2026-12-04 - Three explicit body smoothing strengths
+Expose40/60/80 ms rather than changing the approved default. Retain40 for existing
+projects and validate supported values centrally. Use the same strength in the
+contact input filter and export validation reference. Do not silently update the
+preview on selection; retain the normal Apply Correction transaction. Finger
+pose tensors remain untouched for every strength.

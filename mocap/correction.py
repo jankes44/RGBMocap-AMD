@@ -655,7 +655,7 @@ def run(project,emit,result):
         if not n:raise ValueError('Motion contains no frames')
         if options.get('body_smoothing'):
             from .body_smoothing import apply as smooth_body
-            params=smooth_body(params,fps)
+            params=smooth_body(params,fps,options.get('body_smoothing_ms',40))
         from .foot_contacts import read_contact_edits, body_overrides, timing_pair
         context={'frames':n,'fps':fps,'sources':sources}
         ranges,body_ranges,contact_revision,contact_warning=read_contact_edits(project,base,context)
@@ -701,8 +701,7 @@ def run(project,emit,result):
                 if options['body_contact'] and options['mode']!='flat':report['warning']=' '.join(filter(None,(report['warning'],WARNING)))
                 report['contact_revision']=contact_revision
                 if options.get('body_smoothing'):
-                    from .body_smoothing import SIGMA_SECONDS
-                    report['body_smoothing']=dict(sigma_seconds=SIGMA_SECONDS,
+                    report['body_smoothing']=dict(sigma_seconds=options.get('body_smoothing_ms',40)/1000,
                         code=sha256(Path(__file__).with_name('body_smoothing.py')),
                         fingers_unchanged=True,order='before contact correction')
                 if shared:report['shared_floor']=shared

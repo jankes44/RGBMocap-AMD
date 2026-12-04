@@ -322,7 +322,7 @@ def prepare(project, result, emit=lambda *a, **k: None, body=None):
                 base_params=torch.load(project/base_file,map_location='cpu',weights_only=False,mmap=True)[base_key]
                 if saved.get('options',{}).get('body_smoothing'):
                     from .body_smoothing import apply as smooth_body
-                    base_params=smooth_body(base_params,fps)
+                    base_params=smooth_body(base_params,fps,saved['options'].get('body_smoothing_ms',40))
                     report['body_smoothing']=saved['body_smoothing']
                 base_params=apply_smplx(base_params, body, alignment)
                 sources[base_file]=file_stat(project/base_file)

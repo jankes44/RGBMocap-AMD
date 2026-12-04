@@ -3,10 +3,9 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
-SIGMA_SECONDS = .04
-
-
-def rotations(values, fps):
+def rotations(values, fps, strength_ms=40):
+    if strength_ms not in (40, 60, 80):
+        raise ValueError("Body smoothing strength must be 40, 60 or 80 ms.")
     values = np.asarray(values)
     if not np.isfinite(fps) or fps <= 0 or not np.isfinite(values).all():
         raise ValueError('Body smoothing requires finite rotations and positive FPS.')
@@ -14,7 +13,7 @@ def rotations(values, fps):
     if len(shape) < 2 or shape[-1] != 3 or not len(values):
         raise ValueError('Body smoothing requires nonempty axis-angle frames.')
     rv = values.reshape(len(values), -1, 3)
-    sigma = max(.5, fps*SIGMA_SECONDS)
+    sigma = max(.5, fps*strength_ms/1000)
     radius = int(np.ceil(3*sigma))
     output = np.empty_like(rv)
     # Bounded matrix windows, independent of recording length.
@@ -32,17 +31,17 @@ def rotations(values, fps):
     return output.reshape(shape)
 
 
-def apply(params, fps):
+def apply(params, fps, strength_ms=40):
     """Return new body/root tensors, retaining the exact original hand tensors."""
     import torch
     result = dict(params)
     for key in ('body_pose', 'global_orient'):
         source = params[key]
         value = source.detach().cpu().numpy()
-        result[key] = torch.from_numpy(rotations(value.reshape(len(value), -1, 3), fps).reshape(value.shape)).to(source)
+        result[key] = torch.from_numpy(rotations(value.reshape(len(value), -1, 3), fps, strength_ms).reshape(value.shape)).to(source)
     source = params['transl']
     value = source.detach().cpu().numpy()
     if not np.isfinite(value).all():
         raise ValueError('Body smoothing requires finite translation.')
-    result['transl'] = torch.from_numpy(gaussian_filter1d(value, max(.5, fps*SIGMA_SECONDS), axis=0, mode='nearest')).to(source)
+    result['transl'] = torch.from_numpy(gaussian_filter1d(value, max(.5, fps*strength_ms/1000), axis=0, mode='nearest')).to(source)
     return result

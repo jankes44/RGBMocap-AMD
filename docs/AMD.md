@@ -149,13 +149,17 @@ Correction.
 ### Body smoothing
 
 For subtle body jitter in GVHMR or ExMR, enable **Motion Correction > Body
-Smoothing (40 ms)** and click **Apply Correction**. It is off by default and
+Smoothing**, choose **40, 60 or 80 ms**, and click **Apply Correction**. Higher
+values smooth more but may soften fast movements. Existing projects default to
+40 ms. The option is off by default and
 saved per project/model. The offline centered filter smooths body rotations and
 root movement before contacts are solved; it does not rerun inference or change
 finger pose channels, body shape or face capture. Hands follow the smoothed arms.
 Keep Enable Correction on to view/export the processed result. To undo, uncheck
 Body Smoothing and Apply Correction again; the original prediction stays intact.
-CLI: `correct ... --body-smoothing` / `--no-body-smoothing`.
+CLI: `correct ... --body-smoothing --body-smoothing-ms 60` or
+`--no-body-smoothing`. Changing the selector alone keeps the last processed
+preview visible until Apply Correction finishes.
 
 ### Face capture alongside body and fingers
 

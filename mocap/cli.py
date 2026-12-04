@@ -25,6 +25,7 @@ def correction_flags(parser):
     parser.add_argument('--pelvis-offset', type=float)
     for option in ('--foot-lock', '--hand-lock', '--body-contact', '--body-smoothing'):
         parser.add_argument(option, action=argparse.BooleanOptionalAction)
+    parser.add_argument('--body-smoothing-ms', type=int, choices=(40,60,80), help='Body smoothing strength; enable with --body-smoothing.')
     parser.add_argument('--compute', choices=('auto', 'low_memory'))
 
 

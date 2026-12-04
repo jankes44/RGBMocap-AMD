@@ -25,6 +25,9 @@ MODE_HELP = ('Flat Ground uses one correction floor. Multi Level keeps source el
 def correction_options(options=None):
     import math
     options = options or {}
+    smoothing_ms = options.get('body_smoothing_ms',40)
+    if smoothing_ms not in (40,60,80):
+        raise ValueError('Body smoothing strength must be 40, 60 or 80 ms.')
     mode=options.get('mode','flat')
     if mode not in MODES:raise ValueError('Unknown Motion Correction mode: '+str(mode))
     preset = options.get('preset', 'normal')
@@ -39,7 +42,8 @@ def correction_options(options=None):
         raise ValueError('Pelvis height offset must be between -0.25 and +0.25 meters')
     return {'auto_floor': auto, 'floor': floor, 'preset': preset, 'pelvis_offset': pelvis, 'mode':mode, 'foot_lock':bool(options.get('foot_lock',True)), 'hand_lock':bool(options.get('hand_lock',False)),
             'body_contact':bool(options.get('body_contact',False)),
-            **({'body_smoothing':True} if options.get('body_smoothing',False) else {})}
+            **({'body_smoothing':True} if options.get('body_smoothing',False) else {}),
+            **({'body_smoothing_ms':int(smoothing_ms)} if smoothing_ms!=40 else {})}
 
 
 def effective_options(project,state):
