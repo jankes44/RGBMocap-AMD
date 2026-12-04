@@ -146,6 +146,26 @@ The disabled HTD and FootMR checkboxes refer to temporal body refinement and
 feet/ankle refinement, respectively. Neither is required for HandFlow or Motion
 Correction.
 
+### Face capture alongside body and fingers
+
+Enable **Track Face** on a prepared project. It starts CPU face capture without
+rerunning body or finger inference. The first use automatically downloads the
+hash-pinned MediaPipe packages and model into a separate cache; it does not
+replace packages in the AMD environment. Later captures reuse that runtime.
+
+Enable **Face Overlay** to see animated facial contours on the preview mesh.
+This overlay does not deform the mesh's face. Use **Export Face** in the export
+dialog to save RGB MoCap Face TXT or Unreal Live Link Face CSV beside the body
+and finger FBX. Applying those expressions to a character requires a compatible
+facial rig and import workflow; they are not embedded facial animation in the
+standard FBX. Keep **Smooth Face** on for the tested playback/export filtering.
+
+The tested 9-second signing clip captured all 271 working frames in 10.09 seconds
+on the CPU after setup. Mouth and blink channels varied, and both export formats
+matched the smoothed playback values and timing. Detection coverage is not an
+accuracy guarantee. `tongueOut` is unsupported and remains zero. See the
+[face capture guide](USER_GUIDE.md#face-capture) for calibration and import steps.
+
 ## Troubleshooting and updates
 
 - Failed download: rerun Setup_AMD.cmd. Verified files are reused; interrupted

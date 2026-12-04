@@ -34,6 +34,9 @@ def verify(root):
 
 
 def command(root, stage, args):
+    if stage == 'face_track':
+        from .face_runtime import command as face_command
+        return face_command(args)
     allowed = {'instant_reconstruct', 'instant_correct', 'diagnose', 'save_project', 'download', 'import_model', 'prepare', 'track', 'people', 'person', 'rig', 'mesh', 'export',
                'correct', 'save_fbx', 'copy_bvh', 'save_blend', 'save_blend_scene',
                'camera_background', 'camera_reference', 'exmr_preprocess',

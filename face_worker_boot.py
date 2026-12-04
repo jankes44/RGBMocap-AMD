@@ -9,7 +9,13 @@ from mocap.worker_progress import emit
 
 if __name__=='__main__':
     try:
-        activate(root,'exmr')
+        from mocap.amd_runtime import enabled
+        if enabled():
+            # Load the isolated CPU overlay before face_data imports NumPy.
+            from mocap.face_runtime import setup
+            setup(emit)
+        else:
+            activate(root,'exmr')
     except (ValueError,OSError,RuntimeError) as error:
         emit('failed',stage='face_track',message=str(error))
         raise SystemExit(1) from None

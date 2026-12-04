@@ -132,3 +132,12 @@ jitter and gesture softening; measured curl threshold moves one 30 fps frame.
 This becomes AMD's optional HandFlow policy, explicitly documented, without a
 new model download or changing CUDA inference. Do not equate acceleration-change
 reductions with accuracy, and do not claim a universal sign-language solution.
+
+2026-12-04 AMD face capture: retain upstream CPU MediaPipe and separate facial
+sidecars rather than involving ROCm or changing body/hand inference. Load its
+isolated optional dependency cache before NumPy import to avoid mixed runtimes.
+Use verified uv when the AMD environment has no pip; release-host fallback must
+verify both the official PyPI wheel and pinned executable. GUI contours are a
+preview, not facial mesh deformation or embedded FBX facial animation. State the
+need for a compatible facial rig/importer, and do not claim an external-engine
+import test from CSV validation alone.

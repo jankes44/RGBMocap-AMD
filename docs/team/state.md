@@ -335,3 +335,39 @@ and invalid timing. Further clips should be assessed before stronger quality cla
 Final checks: 79 scoped tests plus 42 subtests passed. Full-clip playback presented
 271 frames with zero video/bone/mesh offsets and no render errors; evidence
 work/sign-smooth-playback.json. Fresh run used Resource Safety ON.
+
+## Face capture on AMD — verified locally (2026-12-04)
+User requested face tracking alongside the smoothed fingers in the signing clip.
+AMD previously rejected face_track. Route it to the isolated CPU face boot using
+AMD Python; bypass CUDA runtime activation. Stage the existing hash-pinned
+MediaPipe overlay before importing face_data/NumPy. The AMD venv has no pip, so
+use the verified uv bootstrap to install into the optional cache, never into
+body/hand packages. Release host returned HTTP 403 here; official PyPI uv 0.13.1
+wheel fallback has a pinned wheel hash and the same executable SHA-256 as the
+upstream runtime lock. CUDA boot and pip path remain unchanged.
+
+Actual Track Face checkbox succeeded on AMD-Sign-HandDetail-Smooth, active take
+gvhmr/clips/ab81774f26c3e5. First optional runtime installation and asset hash
+checks succeeded. Capture took 10.09 seconds after setup, 271/271 frames detected;
+repeat checkbox run reused capture in 0.65s. Body/finger tensor hashes unchanged.
+Face capture is CPU/XNNPACK, independent of GPU motion inference. Saved Track Face
+is on. Close-up screenshots confirm animated mouth and blink contours; the base
+mesh is not facially deformed by this feature.
+
+exports/Sign-Hands-Face.fbx is body/fingers; Sign-Hands-Face_face.csv and .txt are
+separate facial animation sidecars. 271 rows, 52 expression channels; tongueOut
+unsupported/zero. Values finite and bounded, timecodes correct; smoothed values
+match prepared playback including reverse-order seeks. jawOpen varies 0.0004–0.517;
+left/right blink peaks 0.722/0.605. Not a calibrated facial accuracy measurement.
+No external character/MetaHuman importer test performed. To animate a character's
+face, use compatible facial controls and the documented sidecar import workflow.
+
+Evidence: work/face-first-capture-console.log, face-gui.json,
+face-export-verification.json, face-gui-{60,88,160}.png. Reproducers:
+work/verify_face_gui.py, verify_face_exports.py, capture_face_gui.py. No body/finger
+rerun was needed. Original first hybrid and other source projects preserved.
+Final face integration checks: 83 scoped tests plus 42 subtests passed. Playback
+with face overlay showed zero video/body/mesh frame offsets and no render errors
+(work/face-playback.json); facial channel/sample alignment was checked separately
+against export values. Overview saved at frame 89 (2.93s), with Track Face and
+Face Overlay on, to inspect body, fingers and expression together.

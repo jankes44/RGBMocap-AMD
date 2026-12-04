@@ -21,9 +21,10 @@ def sha(data):
 
 
 def command(args):
-    python = ROOT / 'runtime_exmr/python.exe'
+    from .amd_runtime import enabled, python as amd_python
+    python = amd_python(ROOT) if enabled() else ROOT / 'runtime_exmr/python.exe'
     if not python.is_file():
-        raise RuntimeError('Run install.cmd to prepare the base runtime for Track Face.')
+        raise RuntimeError('Run Setup_AMD.cmd to prepare Track Face.' if enabled() else 'Run install.cmd to prepare the base runtime for Track Face.')
     return [str(python), '-B', '-I', '-X', 'utf8', '-u', str(ROOT/'face_worker_boot.py'), *map(str, args)]
 
 
@@ -42,11 +43,16 @@ def setup(emit):
         with TemporaryDirectory(prefix='prepare-', dir=base) as term:
             staging = Path(term)/'runtime'
             staging.mkdir()
-            subprocess.run([sys.executable, '-B', '-I', '-m', 'pip', 'install',
-                '--disable-pip-version-check', '--no-input', '--no-cache-dir', '--only-binary=:all:',
-                '--index-url', 'https://pypi.org/simple', '--require-hashes',
-                '--target', str(staging/'packages'), '-r', str(LOCK)], check=True,
-                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            from .amd_runtime import enabled
+            if enabled():
+                from .amd_face_runtime import install_packages
+                install_packages(staging/'packages', LOCK)
+            else:
+                subprocess.run([sys.executable, '-B', '-I', '-m', 'pip', 'install',
+                    '--disable-pip-version-check', '--no-input', '--no-cache-dir', '--only-binary=:all:',
+                    '--index-url', 'https://pypi.org/simple', '--require-hashes',
+                    '--target', str(staging/'packages'), '-r', str(LOCK)], check=True,
+                    creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             for name, (url, expected) in [('face_landmarker.task', MODEL), ('canonical.obj', CANONICAL)]:
                 with urlopen(url, timeout=40) as response:
                     data = response.read(8*1024**2)
