@@ -23,6 +23,7 @@ def result_current(project,kind):
         if record['code_stat']!=file_stat(code_path()):return False
         from .amd_runtime import enabled
         if enabled() and record.get('detail_code')!=sha256(Path(__file__).with_name('hand_detail.py')):return False
+        if enabled() and record.get('assignment_code')!=sha256(Path(__file__).with_name('hand_assignment.py')):return False
         if enabled() and record.get('wrist_code')!=sha256(Path(__file__).with_name('hand_wrists.py')):return False
         if not (project/(kind+'_sources.json')).is_file():return False
         from .motion_tools import result_is_current
@@ -50,7 +51,7 @@ def input_signature(project):
     if enabled():
         from .amd_handflow import precision
         payload['amd']=dict(precision=precision(),attention='math',code=sha256(Path(__file__).with_name('amd_handflow.py')),
-            detail_code=sha256(Path(__file__).with_name('hand_detail.py')),wrist_code=sha256(Path(__file__).with_name('hand_wrists.py')))
+            assignment_code=sha256(Path(__file__).with_name('hand_assignment.py')),detail_code=sha256(Path(__file__).with_name('hand_detail.py')),wrist_code=sha256(Path(__file__).with_name('hand_wrists.py')))
     return hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest(),payload
 
 
@@ -133,7 +134,7 @@ def run(project,emit,result):
         atomic_json(project/(kind+'_sources.json'),sources)
         atomic_json(project/(kind+'_handflow.json'),dict(version=VERSION,output_stat=file_stat(target),code_stat=file_stat(code_path()),
             models=payload['models'],fps=fps,frames=n,detail_code=payload.get('amd',{}).get('detail_code'),body_and_wrists_unchanged=not amd_enabled(),body_except_wrists_unchanged=True,wrist_refinement=wrist_report,
-            wrist_code=payload.get('amd',{}).get('wrist_code'),physical_finger_rotations=True,
+            assignment_code=payload.get('amd',{}).get('assignment_code'),wrist_code=payload.get('amd',{}).get('wrist_code'),physical_finger_rotations=True,
             detection_coverage=valid.mean(0).tolist(),prediction_cached=cached,warning=' '.join(warnings)))
         # Existing manual foot timings remain meaningful: root and leg tensors
         # are bit-identical. Copy valid edits only for a brand-new hand variant.

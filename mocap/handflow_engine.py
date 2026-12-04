@@ -30,6 +30,9 @@ def infer(project,emit,n):
     from .compute_policy import retry_cuda
     from .amd_runtime import enabled as amd_enabled
     amd=amd_enabled()
+    matcher=assign_hands
+    if amd:
+        from .hand_assignment import assign as matcher
     if amd:
         from .amd_handflow import checkpoint as load_checkpoint
     else:
@@ -61,7 +64,7 @@ def infer(project,emit,n):
             ok,image=capture.read()
             if not ok:raise ValueError('Cannot read HandFlow video frame '+str(i))
             prediction=detector.predict(image,conf=.3,verbose=False,imgsz=640,device=0,half=False)[0].boxes
-            allboxes[i],valid[i],scores[i]=assign_hands(prediction.xyxy.cpu().numpy(),prediction.conf.cpu().numpy(),prediction.cls.cpu().numpy(),wrists[i],actors[i])
+            allboxes[i],valid[i],scores[i]=matcher(prediction.xyxy.cpu().numpy(),prediction.conf.cpu().numpy(),prediction.cls.cpu().numpy(),wrists[i],actors[i])
             if i%30==0:emit('progress',stage='handflow',current=i,total=n,message='HandFlow: detecting this actor\'s hands')
     finally:capture.release()
     del detector,prediction,image;gc.collect();torch.cuda.empty_cache()

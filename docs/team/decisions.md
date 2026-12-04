@@ -184,3 +184,12 @@ motion in its own result; do not force palms together or fake arm contacts.
 Evaluate extra detector/crop/temporal work before offering a quality slider.
 The two-clip pilot did not show a consistent benefit, so retain existing costs
 and omit a speculative power control. Revisit with stronger evidence.
+
+
+### 2026-12-04: Fix identity/fusion before optional hand smoothing
+User requires whole-video testing and regression of the earlier signing clip,
+not only favorable palms frames. HandFlow wrists remain automatic; no separate
+wrist correction switch. Implemented AMD handedness-aware assignment and robust
+wrist fusion, with optional extra hand/finger smoothing in Motion Correction.
+Do not treat lower angular jumps as proof of accurate signs. No power-level UI:
+prior crop/diffusion experiments did not demonstrate consistent improvement.

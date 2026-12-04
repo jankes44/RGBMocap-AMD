@@ -293,3 +293,22 @@ bones and all 448 finite animated frames. Main-installation GUI playback had
 zero video/mesh frame difference and no rendering errors. The model dropdown
 and switching passed real-window unit checks; the user stopped the final
 manual desktop check. Targeted tests: 95 passed, 1 skipped, 46 subtests passed.
+
+
+## HandFlow wrists and optional hand smoothing
+
+With HandFlow enabled, AMD GVHMR uses hand observations for wrist orientation
+as well as fingers. The AMD matcher considers handedness and chooses distinct
+hand detections, avoiding proximity-driven swaps when hands cross. Wrist fusion
+rejects locally unsupported rotation flips and stabilizes confidence transitions;
+brief compatible gaps may be interpolated. This is not a guarantee of correct
+occluded anatomy or palm contact: overlapping hands remain difficult.
+
+Under Motion Correction, **Hand Smoothing** adds optional wrist and finger
+smoothing at **40, 60 or 80 ms**. It is off by default. Choose a strength and
+click **Apply Correction**; no AI inference is required for changing smoothing.
+Higher strengths can soften fast signs. Body smoothing is a separate control.
+The selected corrected preview and FBX export use the same filtered motion.
+
+Older HandFlow results need **Reconstruct 3D** once for the revised assignment
+and wrist policy. Original project files are not automatically regenerated.

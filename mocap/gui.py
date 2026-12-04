@@ -759,6 +759,10 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         self.motion_correction.setEnabled(not self.busy)
         self.correction_controls.setEnabled(not self.busy and self.motion_correction.isChecked())
         from .amd_runtime import enabled as amd_enabled
+        self.hand_smoothing.setVisible(amd_enabled() and tool.key in ('gvhmr','gvhmr_fp32') and self.handflow_refine.isChecked())
+        self.hand_smoothing.setEnabled(not self.busy)
+        self.hand_smoothing_strength.setVisible(not self.hand_smoothing.isHidden())
+        self.hand_smoothing_strength.setEnabled(not self.busy and self.hand_smoothing.isChecked())
         self.body_smoothing.setVisible(amd_enabled() and tool.key in ('gvhmr','gvhmr_fp32','exmr'))
         self.body_smoothing_strength.setVisible(not self.body_smoothing.isHidden())
         self.body_smoothing_strength.setEnabled(not self.busy and self.body_smoothing.isChecked())
@@ -1492,6 +1496,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
         from .correction_settings import correction_options
         return correction_options({'auto_floor':self.auto_floor.isChecked(),'floor':self.floor_height.value(),
                                    'mode':self.correction_mode.currentData(),'foot_lock':self.foot_lock.isChecked(),'hand_lock':self.hand_lock.isChecked(),'body_contact':self.body_contact.isChecked(),
+                                   'hand_smoothing':self.hand_smoothing.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32') and self.handflow_refine.isChecked(),
+                                   'hand_smoothing_ms':self.hand_smoothing_strength.currentData(),
                                    'body_smoothing':self.body_smoothing.isChecked() and self.model_choice.currentData() in ('gvhmr','gvhmr_fp32','exmr'),
                                    'body_smoothing_ms':self.body_smoothing_strength.currentData(),
                                    'preset':self.correction_preset.currentData(),'pelvis_offset':self.pelvis_offset.value()})
@@ -1511,12 +1517,14 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
     def restore_correction_options(self, options):
         from .correction_settings import correction_options
         options=correction_options(options)
-        controls=(self.correction_mode,self.correction_preset,self.auto_floor,self.floor_height,self.pelvis_offset,self.foot_lock,self.hand_lock,self.body_contact,self.body_smoothing,self.body_smoothing_strength)
+        controls=(self.correction_mode,self.correction_preset,self.auto_floor,self.floor_height,self.pelvis_offset,self.foot_lock,self.hand_lock,self.body_contact,self.body_smoothing,self.body_smoothing_strength,self.hand_smoothing,self.hand_smoothing_strength)
         for control in controls:control.blockSignals(True)
         try:
             self.correction_preset.setCurrentIndex(self.correction_preset.findData(options['preset']))
             self.correction_mode.setCurrentIndex(self.correction_mode.findData(options['mode']))
             self.foot_lock.setChecked(options['foot_lock']);self.hand_lock.setChecked(options['hand_lock']);self.body_contact.setChecked(options['body_contact'])
+            self.hand_smoothing.setChecked(options.get('hand_smoothing',False))
+            self.hand_smoothing_strength.setCurrentIndex(self.hand_smoothing_strength.findData(options.get('hand_smoothing_ms',40)))
             self.body_smoothing.setChecked(options.get('body_smoothing',False))
             self.body_smoothing_strength.setCurrentIndex(self.body_smoothing_strength.findData(options.get('body_smoothing_ms',40)))
             self.auto_floor.setChecked(options['auto_floor']);self.floor_height.setValue(options['floor'])

@@ -656,6 +656,10 @@ def run(project,emit,result):
         if options.get('body_smoothing'):
             from .body_smoothing import apply as smooth_body
             params=smooth_body(params,fps,options.get('body_smoothing_ms',40))
+        smooth_hands=options.get('hand_smoothing') and base.startswith('handflow_')
+        if smooth_hands:
+            from .hand_smoothing import apply as smooth_hand_pose
+            params=smooth_hand_pose(params,body,fps,options.get('hand_smoothing_ms',40))
         from .foot_contacts import read_contact_edits, body_overrides, timing_pair
         context={'frames':n,'fps':fps,'sources':sources}
         ranges,body_ranges,contact_revision,contact_warning=read_contact_edits(project,base,context)
@@ -700,6 +704,11 @@ def run(project,emit,result):
                 if plan is not None:arms=finish(plan,out_roots,out_quats,report,sample_body=geometry.body_sample) or arms
                 if options['body_contact'] and options['mode']!='flat':report['warning']=' '.join(filter(None,(report['warning'],WARNING)))
                 report['contact_revision']=contact_revision
+                if smooth_hands:
+                    report['hand_smoothing']=dict(sigma_seconds=options.get('hand_smoothing_ms',40)/1000,
+                        code=sha256(Path(__file__).with_name('hand_smoothing.py')),
+                        rotation_code=sha256(Path(__file__).with_name('body_smoothing.py')),
+                        order='after body smoothing, before contacts',body_except_wrists_unchanged=True)
                 if options.get('body_smoothing'):
                     report['body_smoothing']=dict(sigma_seconds=options.get('body_smoothing_ms',40)/1000,
                         code=sha256(Path(__file__).with_name('body_smoothing.py')),

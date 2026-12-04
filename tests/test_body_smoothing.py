@@ -88,10 +88,10 @@ def test_gui_restores_saved_strength_without_emitting_changes():
     from mocap.gui import MainWindow
     app=QApplication.instance() or QApplication([])
     controls=SimpleNamespace(update_correction_description=lambda:None)
-    for key in ('foot_lock','hand_lock','body_contact','body_smoothing','auto_floor'):
+    for key in ('foot_lock','hand_lock','body_contact','body_smoothing','hand_smoothing','auto_floor'):
         setattr(controls,key,QCheckBox())
     for key in ('floor_height','pelvis_offset'):setattr(controls,key,QDoubleSpinBox())
-    for key,values in [('correction_mode',['flat','multi_level']),('correction_preset',['weak','normal','strong']),('body_smoothing_strength',[40,60,80])]:
+    for key,values in [('correction_mode',['flat','multi_level']),('correction_preset',['weak','normal','strong']),('body_smoothing_strength',[40,60,80]),('hand_smoothing_strength',[40,60,80])]:
         combo=QComboBox()
         for value in values:combo.addItem(str(value),value)
         setattr(controls,key,combo)
@@ -103,3 +103,11 @@ def test_gui_restores_saved_strength_without_emitting_changes():
     assert changes==[]
     MainWindow.restore_correction_options(controls,{'body_smoothing':True})
     assert controls.body_smoothing_strength.currentData()==40
+
+
+    for ms in (40,60,80):
+        MainWindow.restore_correction_options(controls,{'hand_smoothing':True,'hand_smoothing_ms':ms})
+        assert controls.hand_smoothing.isChecked()
+        assert controls.hand_smoothing_strength.currentData()==ms
+    MainWindow.restore_correction_options(controls,{})
+    assert not controls.hand_smoothing.isChecked()

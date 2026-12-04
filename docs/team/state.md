@@ -539,3 +539,51 @@ Final correction checks: finger tensors remain bit-identical after correction;
 automatic foot timings unchanged in both clips. Full-lock surface errors1.035mm
 (Hunchback) and0.249mm (sign), no correction warnings. Evidence:
 work/wrist-correction-verification.json.
+
+
+## Hand crossing stability follow-up (2026-12-04, verified with limits)
+
+User rejected the prior sampled visual validation: full Hunchback has flicker
+at GUI151-153 (X pose),338-339 and382-383. The earlier section verifies plumbing
+and the sampled palms pose, NOT stable whole-video accuracy. Full raw inference
+was rerun for480 Hunchback frames and271 earlier WHAT/WHY frames in separate
+AMD-Hunchback-StableHands and AMD-Sign-StableHands projects; originals preserved.
+
+Root causes found: greedy body-wrist proximity overrode detector handedness,
+sometimes selecting weak duplicate boxes; framewise confidence blending snapped
+between HaMeR and GVHMR; SO(3) averaging anchored on a flipped frame was unstable.
+AMD-only one-to-one matcher now weighs handedness/confidence. Wrist policyv2
+uses local geodesic-medoid consensus, rejects unsupported >75deg observations,
+bridges <=100ms compatible gaps and smooths reliability; longer gaps retain body
+fallback with boundary fades. These thresholds are heuristics, not pose certainty.
+CUDA matching remains unchanged. Assignment hash enters input/result identity.
+
+Full-sequence actual inference was replayed through production merge while
+iterating fusion (no repeated network inference claims). Final merged world-wrist
+max adjacent jumps: Hunchback157/100deg ->20/33deg; sign54/88deg ->20/37deg.
+No >60deg steps remain in either sequence. This is a stability metric, not
+accuracy ground truth. Earlier sign finger tensors remain bit-identical across
+all271 frames before optional smoothing; non-wrist body/root/shape exact on both.
+Evidence: work/stable-hand-regression.json, stable-hands-{480,271}/features.npz,
+merge_stable_hands.py and diagnose_stable_hands.py.
+
+Optional Hand Smoothing GUI40/60/80ms added defaultoff; physical finger rotations
+include SMPL-X means before filtering. Wrists also filtered, other body unchanged.
+Applies before contacts and is mirrored in export source-preservation checks.
+Verified GUI Apply Correction, prepared export and sequential rendering of every
+frame: Hunchback480 frames at40/60/80ms; earlier sign271 frames at40ms. No mesh
+errors. 47 scoped regression tests passed (hand stability/assignment, wrists,
+finger detail, AMD HandFlow and body/hand GUI restoration). Final Hunchback FBX
+reimported in Blender4.5:480 frames,65bones,30animated finger bones, finite matrices.
+Evidence: work/AMD-*-StableHands-gui-{40,60,80}.json (sign40 only), selected frame
+screenshots, stable-fbx-verification.json. Visual inspection covered all reported
+problem regions and earlier straight gesture; every GUI frame was exercised by
+script, not a claim that every frame was manually assessed for pose accuracy.
+
+Review projects left with40ms optional hand smoothing enabled. Prior originals
+remain separate. Existing sign raw fingers are exact; optional filtering naturally
+changes the corrected fingers. Some occluded/crossed hand poses and arm placement
+remain imperfect; no hand-contact/arm IK solver was added. A stale-source guard
+correctly rejected one sign export preparation when a validation source was
+updated concurrently; rerunning sequentially passed. No clean install or other
+GPU test performed for this follow-up.

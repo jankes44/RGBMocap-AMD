@@ -3,7 +3,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 PARENTS = (-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19)
-POLICY = 'hamer-camera-wrists-v1'
+POLICY = 'hamer-camera-wrists-v2'
 
 
 def save_observations(project, rotations, valid, confidence):
@@ -59,7 +59,7 @@ def apply(project, params, fps):
 
 
 def refine(params, world_to_camera, observed, valid, confidence, fps):
-    """Change only the two local wrists; never interpolate across detection gaps.
+    """Change only the two local wrists, rejecting unsupported rotation flips.
 
     Inputs are already mirrored into physical left/right coordinates. HaMeR's
     MANO rest axes match SMPL-X's hands. Camera rotation is applied once, before
@@ -91,24 +91,75 @@ def refine(params, world_to_camera, observed, valid, confidence, fps):
     for joint in range(1, 22):
         global_rot[:, joint] = global_rot[:, PARENTS[joint]] @ local[:, joint]
     output = body.copy()
-    sigma = max(.5, fps * .06)
-    radius = int(np.ceil(3 * sigma))
     for side in range(2):
-        usable = valid[:, side] & (confidence[:, side] > .3)
-        edges = np.diff(np.r_[False, usable, False].astype(int))
-        for start, stop in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
-            for i in range(start, stop):
-                indices = np.arange(max(start, i-radius), min(stop, i+radius+1))
-                center = observed[i, side]
-                weights = np.exp(-.5*((indices-i)/sigma)**2) * np.clip(confidence[indices, side], 0, 1)
-                relative = center.T @ observed[indices, side]
-                tangent = Rotation.from_matrix(relative).as_rotvec()
-                smooth = center @ Rotation.from_rotvec(np.average(tangent, axis=0, weights=weights)).as_matrix()
-                target = global_rot[i, 18+side].T @ smooth
-                base = local[i, 20+side]
-                blend = float(np.clip((confidence[i, side]-.3)/.3, 0, 1))
-                result = base @ Rotation.from_rotvec(Rotation.from_matrix(base.T @ target).as_rotvec()*blend).as_matrix()
-                output[i, 19+side] = Rotation.from_matrix(result).as_rotvec()
+        smooth, blend = stable_observations(observed[:, side], valid[:, side], confidence[:, side], fps)
+        for i in np.flatnonzero(blend > 0):
+            target = global_rot[i, 18+side].T @ smooth[i]
+            base = local[i, 20+side]
+            delta = Rotation.from_matrix(base.T @ target).as_rotvec()
+            output[i, 19+side] = Rotation.from_matrix(base @ Rotation.from_rotvec(delta*blend[i]).as_matrix()).as_rotvec()
     result = dict(params)
     result['body_pose'] = torch.as_tensor(output.reshape(n, 63), dtype=params['body_pose'].dtype, device=params['body_pose'].device)
     return result
+
+
+def stable_observations(observed, valid, confidence, fps):
+    """Robust local rotation consensus and short-gap recovery, without framewise snapping.
+
+    A geodesic medoid supplies a consistent logarithm reference even near pi.
+    Detector confidence weights evidence but cannot certify a pose. Unsupported
+    rotations >75 degrees from local consensus are excluded. Only gaps <=100ms
+    bounded by compatible observations (<=75deg) may be bridged.
+    """
+    from scipy.ndimage import gaussian_filter1d
+    from scipy.spatial.transform import Slerp
+    n = len(valid)
+    sigma = max(.5, fps*.06)
+    radius = max(1, int(round(fps*.1)))
+    usable = valid & (confidence > .3)
+    clean = usable.copy()
+    for i in np.flatnonzero(usable):
+        ids = np.arange(max(0,i-radius), min(n,i+radius+1))
+        ids = ids[usable[ids]]
+        if len(ids) < 3: continue
+        mats = observed[ids]
+        relative = mats[:,None].swapaxes(-1,-2) @ mats[None,:]
+        distance = Rotation.from_matrix(relative.reshape(-1,3,3)).magnitude().reshape(len(ids),len(ids))
+        weights = np.clip(confidence[ids],0,1)
+        center = np.argmin(distance @ weights)
+        clean[i] = distance[center,np.flatnonzero(ids==i)[0]] <= np.deg2rad(75)
+    values = observed.copy()
+    reliability = np.where(clean, np.clip((confidence-.3)/.3,0,1), 0.)
+    edges = np.diff(np.r_[True,clean,True].astype(int))
+    for start,stop in zip(np.flatnonzero(edges==-1),np.flatnonzero(edges==1)):
+        if start==0 or stop==n or stop-start>max(1,int(round(fps*.1))):continue
+        angle=Rotation.from_matrix(values[start-1].T@values[stop]).magnitude()
+        if angle>np.deg2rad(75):continue
+        values[start:stop] = Slerp([start-1,stop],Rotation.from_matrix(values[[start-1,stop]]))(np.arange(start,stop)).as_matrix()
+        reliability[start:stop] = min(reliability[start-1],reliability[stop])
+        clean[start:stop] = True
+    # Smooth trust, too: a tiny detector-score change must not rotate a wrist
+    # abruptly between its hand estimate and its unrelated body estimate.
+    trust = gaussian_filter1d(reliability, sigma, mode='nearest')
+    trust[~clean]=0
+    result=np.tile(np.eye(3),(n,1,1))
+    edges=np.diff(np.r_[False,clean,False].astype(int))
+    for start,stop in zip(np.flatnonzero(edges==1),np.flatnonzero(edges==-1)):
+        # Longer losses fade within the observed run, preserving exact body
+        # fallback in the gap instead of jumping at its boundary.
+        if start>0:
+            count=min(radius,stop-start)
+            trust[start:start+count]*=np.arange(count)/radius
+        if stop<n:
+            count=min(radius,stop-start)
+            trust[stop-count:stop]*=np.arange(count)[::-1]/radius
+        for i in range(start,stop):
+            ids=np.arange(max(start,i-int(np.ceil(3*sigma))),min(stop,i+int(np.ceil(3*sigma))+1))
+            mats=values[ids]
+            weights=np.exp(-.5*((ids-i)/sigma)**2)*np.maximum(reliability[ids],.05)
+            distances=Rotation.from_matrix((mats[:,None].swapaxes(-1,-2)@mats[None,:]).reshape(-1,3,3)).magnitude().reshape(len(ids),len(ids))
+            center=mats[np.argmin(distances@weights)]
+            tangent=Rotation.from_matrix(center.T@mats).as_rotvec()
+            weights*=np.linalg.norm(tangent,axis=1)<np.deg2rad(90)
+            result[i]=center@Rotation.from_rotvec(np.average(tangent,axis=0,weights=weights)).as_matrix()
+    return result,trust
