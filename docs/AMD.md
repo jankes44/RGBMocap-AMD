@@ -350,3 +350,19 @@ guarantee which hidden hand is truly in front, and small thumb/finger collisions
 can remain. The palm constraint deliberately avoids separating the entire hands
 just because one inferred thumb protrudes. Raw HandFlow results remain available;
 turning off Motion Correction bypasses this pass. CUDA workflows are unchanged.
+
+### Horizontal drift correction for dancing in place
+
+On AMD ExMR/GVHMR, Motion Correction includes **Drift Correction** with an
+adjustable **0–100%** strength. It is off by default. Change the percentage and
+click **Apply Correction**; no AI reconstruction is needed. The corrected
+preview and export share the result.
+
+This removes a slow horizontal root-position trend (one-second Gaussian scale)
+while retaining faster weight shifts. 0% retains the original travel; 100%
+removes net horizontal travel before contacts. Height, heading, body rotations
+and fingers are unchanged by this step; the subsequent contact solver may adjust
+legs/root as usual. Foot contact targets are rebuilt on the adjusted trajectory.
+This is a user-selected in-place assumption, not measured camera recovery: it
+can remove deliberate walking or travel. Use a lower percentage or disable it
+for moving performances. Original inference files remain untouched.

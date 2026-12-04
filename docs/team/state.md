@@ -676,3 +676,29 @@ Final FBX export verified in Blender4.5: all480 frames,65bones,30finger bones,
 preview within2.4e-7. Export: exports/Hunchback-HandContact.fbx (user-owned,
 not published). Evidence: work/hand-contact-fbx-verification.json. Face CSV
 export also completed. No ExMR/GVHMR inference performance claims added.
+
+## Adjustable shuffle drift correction — 2026-12-04
+Implemented optional Drift Correction0–100% in AMD GVHMR/GVHMR FP32/ExMR Motion
+Correction GUI, default off. Click Apply Correction after edits. Settings persist
+per actor/project; source inference remains unchanged. One-second horizontal
+trend removed after smoothing and before contacts; contact targets rebuilt.
+Export source audit repeats the helper and freshness checks its code hash.
+No CLI flag added. Do not equate this stationary-take prior with recovered camera
+motion; it removes deliberate travel too, and retains faster inferred swaying.
+
+Verified all435 shuffle frames at0/50/100% through GUI correction, preview and
+prepared export data, rendering every frame without mesh errors. Net horizontal
+travel after contacts54.82/27.87/1.48cm respectively. X peak-to-peak58.8/52.7/47.5cm;
+Z48.3/28.7/11.0cm: residual lateral swaying is intentionally retained, not zero.
+Heading, shape and both finger channels match across settings; no NaN/Inf.
+Helper preserves height/pose exactly; subsequent contacts can adjust root/legs.
+Max contact goal error<4.5e-8m (solver consistency, not measured physical accuracy).
+82 scoped tests passed including fast-sway retention, adjustable-strength linear
+travel removal, input validation, saved GUI control restoration and regressions.
+No fresh inference or standalone FBX/Blender import was run for this change.
+Evidence: work/shuffle-drift-{gui,measurements}.json and screenshots.
+
+Review copy: projects/AMD-Shuffle-DriftComparison, saved100%, frame323. Original
+projects/videoplayback_4e1ed1a5c06f9c_project preserved. Lower percentages or0% +
+Apply Correction allow comparison within the copy. Existing body/hand/face40ms
+preferences retained. No previous signing/Hunchback projects regenerated.

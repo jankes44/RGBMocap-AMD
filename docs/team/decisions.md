@@ -219,3 +219,16 @@ A full-hand contact envelope was rejected after GUI QA: thumbs pushed palms
 visibly apart. Palm patches now drive contact; residual thumb collisions are
 explicitly accepted as a limitation, not described as collision-free anatomy.
 Earlier signing clip with no qualifying overlaps remains an exact no-op.
+
+### 2026-12-04: Adjustable horizontal drift correction
+Shuffle clip has435 frames. Raw GVHMR net X/Z displacement -0.278/+0.467m;
+contact correction adds at most1.46cm horizontal displacement, so it is not the
+main source of travel. User authorized an adjustable GUI correction and full
+clip testing. Implemented opt-in0–100% horizontal detrending after smoothing,
+before hand interaction/contacts; one-second Gaussian residual trend plus
+endpoint linear trend. 100% cancels net travel before contacts; it retains fast
+weight shifts instead of freezing root position. Height/heading/fingers and
+local pose unchanged by the detrending helper. Recompute foot targets after
+this pass. Mirror it in export source audit and hash freshness. Default off
+preserves previous motion. User must choose this stationary-performance prior;
+it does not infer actual camera motion or distinguish intentional locomotion.

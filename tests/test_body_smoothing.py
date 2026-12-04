@@ -84,18 +84,22 @@ def test_rejects_unsupported_strength(strength_ms):
 
 def test_gui_restores_saved_strength_without_emitting_changes():
     from types import SimpleNamespace
-    from PySide6.QtWidgets import QApplication,QCheckBox,QComboBox,QDoubleSpinBox
+    from PySide6.QtWidgets import QApplication,QCheckBox,QComboBox,QDoubleSpinBox,QSpinBox
     from mocap.gui import MainWindow
     app=QApplication.instance() or QApplication([])
     controls=SimpleNamespace(update_correction_description=lambda:None)
-    for key in ('foot_lock','hand_lock','body_contact','body_smoothing','hand_smoothing','auto_floor'):
+    for key in ('drift_correction','foot_lock','hand_lock','body_contact','body_smoothing','hand_smoothing','auto_floor'):
         setattr(controls,key,QCheckBox())
     for key in ('floor_height','pelvis_offset'):setattr(controls,key,QDoubleSpinBox())
     for key,values in [('correction_mode',['flat','multi_level']),('correction_preset',['weak','normal','strong']),('body_smoothing_strength',[40,60,80]),('hand_smoothing_strength',[40,60,80])]:
         combo=QComboBox()
         for value in values:combo.addItem(str(value),value)
         setattr(controls,key,combo)
+    controls.drift_strength=QSpinBox();controls.drift_strength.setRange(0,100)
     changes=[];controls.body_smoothing_strength.currentIndexChanged.connect(changes.append)
+    controls.drift_strength.valueChanged.connect(changes.append)
+    MainWindow.restore_correction_options(controls,{'drift_correction':True,'drift_strength':50})
+    assert controls.drift_correction.isChecked() and controls.drift_strength.value()==50
     for ms in (60,80,40):
         MainWindow.restore_correction_options(controls,{'body_smoothing':True,'body_smoothing_ms':ms})
         assert controls.body_smoothing_strength.currentData()==ms

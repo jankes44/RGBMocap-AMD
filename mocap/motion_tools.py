@@ -162,6 +162,10 @@ def result_is_current(project, kind, ignore_contacts=False):
             state=json.loads((project/'project.json').read_text(encoding="utf-8"))
             from .correction_settings import correction_options,effective_options
             if correction_options(report.get('options',{}))!=effective_options(project,state):return False
+            if report.get('options',{}).get('drift_correction'):
+                from .storage import sha256
+                from pathlib import Path
+                if report.get('drift_correction',{}).get('code')!=sha256(Path(__file__).with_name('drift_correction.py')):return False
             if report.get('hand_interaction'):
                 from .storage import sha256
                 from pathlib import Path
