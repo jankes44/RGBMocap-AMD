@@ -870,3 +870,299 @@ contact/export logic unchanged; no new FBX import or full GUI replay in this tas
 Evidence: work/footmr-speed-{sweep,full,angle-report}.json, final-worker.log,
 cache.log. Normal worker fresh inference and immediate cache-hit verified.
 Final scoped regressions:49 tests +4 subtests passed. Latest worker31.844s; immediate cache hit.
+
+
+## MAMMA AMD feasibility — 2026-12-04 (in progress)
+User wants fixed-camera multi-view MAMMA first; camera recording/synchronization
+is subsequent work, not implemented. Private prototype under work/mamma-amd:
+pinned source archives hash-verified, Windows adapters applied once. Isolated
+runtime overlay reuses existing AMD packages read-only via .pth; new packages
+install only into overlay. No MAMMA runtime registration or GUI enablement yet.
+User downloaded checkpoint, verts_512.pkl and locked-head SMPL-X ZIP. Imported
+all five assets through hash-validating importer (neutral/male/female bodies).
+Deleted exactly these three Downloads files after verification as requested;
+old models_smplx_v1_1.zip retained. SAM2.1 Large fetched and hash-verified.
+Trained landmark component strict weight load and random-input RX7600 forward
+finite (512 outputs); SAM2 Large random-weight image encoder also finite. These
+are component tests, not reconstruction accuracy/timing. Private bounded Torch
+triangle-distance/winding prototype matches synthetic CPU distance within1.6e-7m,
+finite query gradients; OpenCV eight-connected mask cleanup tested. No native
+CUDA comparison or production collision integration yet. Missing complete model
+entry-point import checks, trained segmentation, actual multi-view fitting and
+quality/memory validation. Preserve GVHMR/ExMR and original projects.
+Evidence: work/mamma-{components,trained,geometry,overlay-setup}.log and
+work/mamma-amd/*probe.json, import-verified.json. No complete MAMMA claim.
+
+MAMMA follow-up: trained SAM2 image segmentation+CPU mask cleanup succeeds on
+real shuffle frame319 (confidence0.985; visual inspection matches silhouette).
+Full landmark entry point also processes that frame with strict trained weights.
+Synthetic full 16-frame, two-camera fit completed using existing iteration
+schedule: median vertex error2.78mm,p95 10.0mm,max32.6mm vs generating mesh.
+This fixture supplies perfect projected landmarks, so no real-video accuracy
+claim. Complete imports now work in private overlay after pinned dependencies.
+Preparing real CMU Panoptic171204_pose1_sample cameras21/12,101 frames each,
+with supplied calibration and lens undistortion; cm/Y-down converted to m/Y-up.
+Camera00 was rejected for cropped feet. Public sample source links and checksums
+recorded privately. Appearance-matching checkpoint download in progress.
+
+MAMMA real two-view milestone: public OpenCLIP and YOLO verified; complete
+101-frame masks for cameras21/12 succeeded in204.16s, peakGPU2.858GiB.
+Mask count101/view; sampled frames0/50/100 visually match actor. RAM headroom
+briefly fell below0.5GiB, so the existing eager SAM frame store is not yet a
+comfortable16GiB workflow. Landmark stage51.45s/0.590GiB, all numeric arrays
+finite;512 observations/frame/view. Normal full-iteration3D fitting running.
+Evidence: work/mamma-amd/real-two-view/{masks,landmarks}-report.json,
+observation-check.{json,jpg}, work/mamma-real-{masks,landmarks-pair,fit}.log.
+No automatic calibration, multi-person collision, GUI or export verification.
+
+MAMMA real two-view reconstruction VERIFIED (prototype only): full101-frame
+fit completed257.125s (optimization251.75s), peakGPU0.442GiB. Standard config
+50/500/100/25 maximum iterations unchanged; built-in convergence stopped main
+stage at iteration125 (126 executed). Total stages512.735s (~8m33s) for101frames
+(~3.37s) from2 fixed calibrated cameras. No inference cache reuse in these stages.
+All predicted vertices/joints finite. Fitted512-vertex projection vs predicted2D
+landmarks median2.307px(front)/2.324px(side),p95 13.87/7.82px at960x540; this is
+internal consistency, NOT independent ground-truth accuracy. Visually inspected
+frames0/25/50/75/100 in both views: body follows actor; head/hand precision not
+established. Generated full101-frame side-by-side video, not full playback reviewed.
+Evidence: real-two-view/{fit-report,reconstruction-check}.json,
+reconstruction-check.jpg,reconstruction-comparison.mp4, work/mamma-real-fit.log.
+Supersedes earlier pending complete inference/fitting checks. Prototype viability
+established for one actor with known calibration, not production GUI readiness.
+Next: bounded-memory segmentation, profile fitting/precision with quality
+regression, reproducible AMD runtime packaging, normal worker/GUI/export tests.
+Automatic calibration, synchronized camera recording, longer sequences and
+multi-person collision performance remain unimplemented/unverified on AMD.
+
+## MAMMA AMD optimization — 2026-12-04 (in progress)
+User authorized precision/batch testing against completed two-view baseline.
+Private hooks/outputs in work/mamma-amd/speed; baseline preserved. Landmark full
+202-image sweep: FP32b2/b4 outputs exactly baseline; FP16b1/b2/b4 median 2D delta
+0.023px,p95~0.074px,max~0.31px; BF16 max1.9-2.17px with no meaningful speed
+advantage. FP16 candidate, final3D comparison pending. Stage totals include
+load/startup and are not stable throughput rankings; per-camera profiles retained.
+Testing SAM fused attention + bounded exact FP32 frame decoding, then encoder
+batch sizes. Fitting candidate replaces one-hot512x10475 downsample matmul with
+index selection; full reconstruction equivalence/performance not verified yet.
+No production defaults changed or new MAMMA GUI/runtime registration.
+Evidence: work/mamma-amd/speed/landmark-sweep.json and per-camera profile JSONs.
+
+MAMMA optimization complete for local prototype fixture: fresh combined stage
+sum381.061s vs512.735s (25.7% reduction); wall393.156s including process startup.
+Selected SAM BF16/fast attention/batch1/exact lazy2-frame cache; landmarks FP16b1;
+fit FP32/full-frame batch/exact one-hot indexing, unchanged iteration settings.
+All101 frames in2 views compared; joint median0.368mm,p95 1.664mm,max8.63mm vs
+baseline; reprojection/joint-second-difference nearly unchanged. Worst frames
+61/62/63 visually inspected, no obvious body regression. Not bit-identical and
+not ground-truth accuracy. Exact indexing-only test is fully bit-identical.
+Rejected FP16/BF16 fitting, smaller fitting batches, SAM batch2/FP16, landmark
+BF16, and traced fitting after measured tests. See docs/AMD_PERFORMANCE.md for
+full table/limits. Persisted work/mamma-amd/optimized-profile.json with settings,
+source hashes and reports. Baseline remains real-two-view; optimized comparison
+speed/combined/reconstruction-comparison.mp4. No production MAMMA registration,
+GUI enablement, installer or export claim; existing other pipelines untouched.
+Further large gains require work on iterative fitting, now dominant(~245s).
+
+## MAMMA fitting optimization follow-up — 2026-12-04
+Verified full101-frame2-view fitting on prior combined observations:244.593s ->
+98.156s observed-vertex/grouped-kinematics ->84.500s with per-stage immutable
+observation cache. FP32, full frame sequence, original solver limits/early stop.
+Internal geometry669 vertices preserves512 observations+all127 joints; final
+output remains101x10475x3 full mesh. Guarded single-person supported-loss path;
+unsupported/multi-person uses full geometry. No invented full-mesh collision data.
+Final cached output bit-identical to98s version. Versus244s fit: joints median
+0.158mm,p95 0.860mm,max3.293mm; rotations median0.280deg,max2.166deg; root max
+0.619mm; reprojection/acceleration near baseline. Worst48/49/50 checked bothviews.
+Random1/7/31-frame geometry/gradient tests passed; all101 outputs finite.
+Evidence/settings in docs/AMD_PERFORMANCE.md and work/mamma-amd/optimized-profile.json;
+result speed/fit-observed-cached/reconstruction-comparison.mp4. Full pipeline
+rerun NOT done; ~221s stage total is estimate using previous masks/landmarks.
+Prototype only: still no normal MAMMA GUI/runtime registration or export test.
+
+Clarification after user question: MAMMA's native hand/finger fitting WAS active
+in the benchmark. get_params_from_cfg includes left/right hand45D poses in stages
+2/3 (confirmed logs). No separate dedicated finger detector is wired in this
+installed route; run_ma_3d sets hand_joints_pred_pth=None despite optional external
+hand-keypoint input support. Calling the timing body-only was misleading. Missing
+validation is native finger accuracy on suitably detailed multiview hand motion,
+not execution of MAMMA hand parameters. No dedicated face-expression pass ran.
+
+
+## MAMMA saved-result GUI review — 2026-12-04
+Implemented separate AMD model_viewable gate: MAMMA saved projects now open and
+appear as “MAMMA (saved results)”. model_available still rejects MAMMA inference;
+run_mamma also guards AMD explicitly, with a saved-result-only notice. Existing
+ExMR/GVHMR FP16/FP32/InstantHMR availability unchanged. No runtime registration.
+Published optimized full101-frame2-camera result to projects/AMD-MAMMA-Two-Camera
+using native mamma_publish (initial, correction off). Import provenance and
+prepared videos live inside project; original benchmark preserved. Fixture Y-up
+normalized to native Z-up about shaped pelvis, with matching camera matrices.
+All101x10475 imported vertices compared to benchmark: max error7.563e-7metres.
+Native mesh, rig/BVH preview assets generated; FBX export not tested this turn.
+Verified visible GUI mesh, playback/loop and switching both camera thumbnails.
+GUI left open on that project. No new reconstruction, correction or face pass.
+Private reproducibility scripts: work/import_mamma_gui.py and
+work/check_mamma_gui_import.py. Normal AMD MAMMA inference packaging remains next.
+
+
+## MAMMA AMD reconstruction integration — 2026-12-04
+Supersedes saved-result-only scope above: all six GUI stages use an explicitly
+registered isolated ROCm runtime; dropdown MAMMA (AMD Optimized). Promoted tested
+BF16 SAM, FP16 landmarks, sparse/grouped/cached FP32 fitting. Engine, helpers,
+SAM source and package identities checked. Upstream CUDA routing retained.
+Guide: ../AMD_MAMMA.md. Five CPU regression checks: tools/test_mamma_amd.py.
+Fresh GUI-button reconstruction: 101 frames/3.37s, 2 synchronized calibrated
+static cameras, one person, correction off; total267.89s. Process times:
+prepare6.73s, masks108.91s, landmarks25.12s, camera0.98s, fit89.80s (solver84.40s),
+publish12.53s. All101-frame meshes/joints finite. Project AMD-MAMMA-GUI-Fresh,
+generation b11bc2a5b143f5f6cd2c6a3f; resources.json files and
+work/mamma-amd/gui-button-test.json. Fixed 5-zero OpenCV / 4-zero capture-schema
+calibration conversion, rejecting nonzero distortion. Fixed publication preview
+race: internal camera restore allowed while worker finishes; user imports remain
+blocked. Qt test reproduced ordering, playback, camera2 and motion correction;
+work/mamma-amd/gui-restore-test.json. Reopened normal GUI and visually verified
+playback. Corrected FBX exported through native export worker, binary header valid:
+work/mamma-amd/gui-test-corrected.fbx (304748bytes). Blender reimport not tested.
+
+VGGT-Omega public mirror installed only after exact4576706117-byte / SHA256
+c02da418b18bb01d0392598d3f6147366bcde1bb70fd08a5e3bf7925b0667934 check.
+Provenance: work/mamma-amd/vggt-download-receipt.json (1kaiser/vggt-omega-jax,
+pinned a8c3a71). Temporary range chunks cleaned, installed weights retained.
+GeoCalib separate AMD overlay (kornia0.7.4/kornia_rs0.1.9) passed real GPU image
+calibration. Automatic-camera test: ordinary attention spilled5.34GiB shared GPU
+memory and was stopped; enable supported AMD fast attention for mamma_camera.
+BF16 optimized 6-background-image camera+gravity trial finished38.55s. VGGT
+relative rotation error1.93deg vs known cameras (estimated fx638.8/660.0 vs
+698.6/697.9). GeoCalib gravity rejected: temporal up disagreement38.0/27.9degrees
+in dome room. Kept strict rejection; NOT an approved automatic reconstruction.
+Diagnostics retained under projects/AMD-MAMMA-Auto-Camera-Test/mamma/inference/
+calibration-fast-attention and work/mamma-auto-camera-fast.log. Worker now saves
+gravity-observations.json even when consensus fails. Automatic calibration runs
+on AMD but no successful end-to-end automatically calibrated result verified.
+
+Remaining: automatic-camera success/quality on suitable real footage; multi-person
+AMD fitting; clean-install distribution of the prepared runtime/engine adapters.
+No automatic synchronization, camera recording or dedicated MAMMA face pass.
+The app is open on the corrected manual-camera comparison project. No push yet.
+
+
+### Automatic calibration investigation paused by user (2026-12-04)
+User explicitly requested pause; do not resume tests until asked. No calibration
+fix shipped and no automatic full reconstruction approved yet. User screenshot
+now confirms official VGGT-Omega access granted; installed weights already work.
+CPU/AMD GeoCalib ablation agrees: indoor dome gravity errors ~22-63deg are model
+failure on this scene, not AMD numerical error. Evidence work/mamma-amd/
+gravity-ablation.json and gravity-ablation-cpu.json. Existing checks unchanged.
+Added raw camera diagnostic camera-estimates-raw.json in mamma_camera.py;
+calibration-geometry trial still rejects gravity. Sole landmark plane prototype
+was inaccurate (~10-18deg), not adopted.
+Promising UNINTEGRATED prototype: full VGGT dense depth with BF16 aggregator,
+FP32 depth/camera heads, AMD fast attention. Two views peak2.87GiB, first
+load+inference16.36s. RANSAC background floor fits across frames0/60/90 have
+0.76-2.57deg per-camera up error vs reference; spatial holdouts <=0.99deg.
+Six directions satisfy existing angular consensus thresholds (camera RMS0.79deg,
+p90 residual1.81deg, time holdout0.69deg). This was a diagnostic reuse of angular
+checks, NOT production uncertainty calibration or acceptance.
+Official public outdoor four-camera example downloaded to work/mamma-amd/
+outdoor-example (426frames/30fps each). First-frame dense-depth floor estimates
+0.58-0.82deg from supplied reference, relative camera rotations0.75-1.41deg.
+Reference calibration used for evaluation ONLY. Scripts: work/probe_mamma_
+background_depth.py, probe_mamma_background_depth_temporal.py,
+probe_mamma_outdoor_depth.py, probe_floor_robust.py. Outputs background-depth*.npz
+and outdoor-example/depth.npz. Public provider certificate expired; downloaded
+only public example video data using same certificate exception as official
+example script. No credentials sent.
+Next: implement defensible floor candidate selection with actor exclusion,
+spatial coverage/holdouts, camera/time consensus and physical ground evidence;
+reject ambiguous/non-floor surfaces. Validate second-scene temporal samples,
+negative cases, full automatic reconstruction and actual GUI flow. Keep manual
+calibration and strict GeoCalib checks. Do not claim arbitrary videos simply work.
+GUI remains on manually calibrated comparison AMD-MAMMA-GUI-Fresh. No push.
+
+
+### Automatic calibration resumed (2026-12-04; validation in progress)
+User resumed and explicitly requested a real GUI-button reconstruction as well.
+Implemented AMD-only depth-plane orientation in mocap/mamma_floor.py, with
+spatial planarity/coverage/holdouts and strict all-camera/all-time consensus.
+GeoCalib remains an independently checked fallback; CUDA orientation unchanged.
+Camera samples now span start/middle/end. Added full-take visible-landmark
+reprojection and cheirality checks. New files participate in inference identity.
+Six CPU synthetic/rejection tests pass (tools/test_mamma_floor.py); five existing
+AMD routing/manual-calibration tests pass. VGGT installed file rehashed against
+pinned SHA and registered with app receipt (previously absent), no model change.
+First fresh automatic indoor run: all101frames/2cameras,303.469s complete, project
+AMD-MAMMA-Automatic-Indoor, generation4275defa419dcb3aa3b70424. GUI playback
+visually checked. This generation predates start/middle/end and full-take checks;
+final GUI rerun still required. Final camera-only v2 trial passes all101frames,
+up error1.59-1.91deg, relative rotation2.04deg vs supplied cameras. Focal estimates
+remain about10-12percent low; approximate calibration, not measured accuracy.
+First automatic motion vs supplied-calibration run: whole-take root-relative
+single-similarity-aligned joint median1.01cm/p901.85cm, alignment scale1.091.
+This comparison is NOT motion ground truth or absolute scale accuracy.
+Private camera refinement from actor landmarks reduced 2D error but worsened
+reference rotation2.04->9.14deg; NOT adopted (probe_mamma_camera_refine.py).
+Outdoor full426frame/4camera/2person run started, request
+cache/mamma-jobs/a4aef9a70d2f41a79c668cd9a685dfed.json; still in mask processing.
+Evidence work/mamma-amd/auto-*-pipeline.json and auto-indoor-*-quality/comparison.
+Do not claim outdoor pass, final GUI reconstruction, or export until verified.
+
+Outdoor calibration now PASSED: all426frames,4cameras,2people;66.297s stage
+(60.703s worker),3.16GiB peak allocated VRAM. All frames supported in every view,
+positive-depth fraction1.0; median reprojection1.14-2.50px,p903.48-6.06px at1080p.
+Relative camera rotation errors0.20-1.10deg vs reference. Floor consensus passes;
+no GeoCalib fallback needed. Both actors retain matching IDs across all4views.
+Mask stage986.532s; landmarks285.218s. Outdoor 3D fitting STOPPED at user request;
+request a4aef9a70d2f41a79c668cd9a685dfed, generation417fc9b4c01e4ae41467f75e.
+Latest code evidence work/mamma-amd/automatic-calibration-tested-code.json.
+User prioritized the indoor GUI test over outdoor full motion. Outdoor calibration
+passed; outdoor motion fit/publication is incomplete and is not required now.
+Still required: actual GUI-button indoor reconstruction, playback/camera switching. Existing GUI window title AMD-MAMMA-Automatic-Indoor.
+No code changes planned before these finish. Do not start competing GPU jobs.
+
+GUI-button run e2c5f278d3c78bb88813dd1c stopped at2m52s during camera loading:
+Resource Safety measured1.24GiB free RAM below1.27GiB reserve. No calibration
+result was produced; this was not a geometric rejection. User closed apps; free
+RAM7.81GiB before fresh GUI retry at21:58. Interrupted stages are retained for
+diagnosis but current MAMMA prepare does NOT resume incomplete generations.
+Retry evidence work/mamma-amd/gui-automatic-retry.json.
+
+GUI retry also hit RAM safety (0.57GiB) in forced Low Memory mode. Diagnosed
+AMD GUI forcing CPU offload, unlike prior automatic worker tests. AMD camera
+loader now uses meta assignment even for offload and detaches remaining FP32
+mmap tensors; floor layers upload as converted. Low Memory still peaks close
+to the system reserve. Automatic camera test with GUI resident passed22.21s,
+minimum free RAM2.32GiB; same reprojection results. MAMMA AMD GUI now selects
+Automatic adaptively (other AMD workflows retain Low Memory). OOM fallback and
+Resource Safety unchanged. New actual GUI-button run started22:10, request
+60dd170d87b8463c8cee652062a9666f; evidence gui-automatic-final.json.
+
+
+### Final automatic calibration GUI handoff (2026-12-04)
+COMPLETED fresh GUI-button indoor automatic reconstruction:4m51s,101frames,
+generation6374c0b06aa37c372ffed70d in AMD-MAMMA-Automatic-Indoor.
+Camera stage21.687s, peak working set6279901184bytes; monitored minimum free
+RAM1.946GiB. Resource Safety stayed enabled; no thresholds loosened. All101
+frames pass geometry checks and fitted poses/translations are finite. Camera
+estimates equal prior successful v2, relative rotation2.04deg vs reference.
+GUI playback, pause, camera2 switching and seeking toframe90 visually verified;
+new result remains open atframe90/camera2. Settings-changed warning fixed.
+Final outdoor camera-only recheck39.169s passed426frames/all4views with identical
+camera-world values. Full outdoor fit remains cancelled at user's direction.
+Evidence: work/mamma-amd/gui-automatic-final.json,gui-final-ram.json,
+auto-indoor-quality.json,auto-outdoor-final-camera.json. Six floor tests and five
+AMD routing/calibration tests pass; git diff --check clean. No commit/push made.
+Known limits: approximate board-free floor/intrinsics/height scale, fixed
+synchronized cameras with overlap/visible floor; no arbitrary-scene guarantee,
+no automatic synchronization or direct capture. MAMMA clean installer pending.
+
+
+### Repository publication (2026-12-05)
+User requested publishing all accumulated project changes and deferring automatic
+video synchronization as an issue. Enabled the fork's previously disabled issue
+tracker and created https://github.com/jankes44/RGBMocap-AMD/issues/1.
+Publishing MAMMA AMD GUI/runtime adapters, calibration, fitting optimizations,
+verification tools and documentation. Private models, runtime/engine installs,
+recordings, exports, caches and machine receipts are excluded. MAMMA automatic
+synchronization/direct capture and a clean-install downloader remain unimplemented.
+Pre-push checks:11 targeted tests passed;26 changed/new Python files parsed;
+git diff --check passed. Prior actual GUI/calibration evidence remains above.

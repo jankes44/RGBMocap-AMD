@@ -27,7 +27,11 @@ def main():
         r=np.asarray(c['rotation']);k=np.asarray(c['intrinsics'])
         if r.shape!=(3,3) or k.shape!=(3,3) or not np.isfinite(r).all() or not np.isfinite(k).all() or np.max(np.abs(r@r.T-np.eye(3)))>1e-3 or np.linalg.det(r)<.999 or min(k[0,0],k[1,1])<=0:
             raise ValueError('Invalid VGGT camera matrices.')
-    from .camera_alignment_support import activate
+    from .amd_runtime import enabled
+    if enabled():
+        from .mamma_amd_camera import activate
+    else:
+        from .camera_alignment_support import activate
     activate()
     import cv2,torch
     from geocalib import GeoCalib
@@ -70,6 +74,8 @@ def main():
                     uncertainty={key:float(value.detach().reshape(-1)[0].cpu()) for key,value in result.items() if 'uncertainty' in key}
                     observations.append(dict(camera=c['id'],frame=frame,up_saved_world=world.tolist(),up_camera=up.tolist(),uncertainty_radians=uncertainty,background_fraction=float(mask.mean())))
                     done+=1;emit('progress',current=done,total=len(frames)*len(cameras),message=f'MAMMA: GeoCalib background gravity {done}/{len(frames)*len(cameras)}')
+        # Preserve evidence when confidence/consensus rejects calibration.
+        atomic_json(work/'gravity-observations.json',dict(observations=observations,request_sha256=digest))
         try:consensus=estimate(observations,names)
         except ValueError as error:raise ValueError('Cannot determine reliable background gravity. Import manual camera calibration or use clearer background views. '+str(error)) from error
         if sha256(path)!=digest or stamp!=file_stat(weight.path) or support_identity()!=job['support']:

@@ -462,10 +462,10 @@ def build_workspace(w):
     selector = group("AI Motion Model", content_layout)
     w.model_choice = QComboBox()
     w.model_choice.setToolTip(tooltip_text('Choose the AI model used to create motion. Open Model Guide for a comparison.'))
-    from .amd_runtime import model_available
+    from .amd_runtime import model_viewable
     for tool in MOTION_TOOLS.values():
-        if model_available(tool.key):
-            w.model_choice.addItem('GVHMR FP16' if tool.key=='gvhmr' and __import__('os').environ.get('RGB_MOCAP_BACKEND')=='rocm' else tool.label, tool.key)
+        if model_viewable(tool.key):
+            w.model_choice.addItem('GVHMR FP16' if tool.key=='gvhmr' and __import__('os').environ.get('RGB_MOCAP_BACKEND')=='rocm' else ('MAMMA (AMD Optimized)' if tool.key=='mamma' and __import__('os').environ.get('RGB_MOCAP_BACKEND')=='rocm' else tool.label), tool.key)
     from .local_choices import start_model
     w.model_choice.setCurrentIndex(w.model_choice.findData(start_model()))
     w.model_choice.setItemData(w.model_choice.findData('gvhmr'), tooltip_text('GVHMR: body tracking with optional hand and foot refinement. Sometimes better for unusual poses such as backflips in our subjective tests.'), Qt.ToolTipRole)

@@ -31,7 +31,7 @@ def infer(work,job,emit):
     for f in sorted(set(min(frames-1,x) for x in (0,10,20,30))):
         if all(float(frame(e,f).mean())>20 for e in entries):first=f;break
     else:raise ValueError('The initial camera images are too dark for VGGT. Adjust the common trim.')
-    selected=sorted(set((first,min(max(first+30,60),frames-1),min(max(first+60,90),frames-1))))
+    selected=sorted(set((first,(first+frames-1)//2,frames-1)))
     images_dir=work/'camera-images';images_dir.mkdir(exist_ok=True)
     paths=[];sizes=[];camera_ids=[]
     for f in selected:
@@ -71,8 +71,27 @@ def infer(work,job,emit):
         centres=-np.einsum('nij,nj->ni',es[:,:,:3].transpose(0,2,1),es[:,:,3])
         RR.append(r);tt.append(-r@np.median(centres,0));KK.append(np.median(K[ci==c],0))
     RR,tt,KK=np.array(RR),np.array(tt),np.array(KK)
+    # Fixed-camera inputs must independently agree over time. Do not average
+    # a moving rig or an unstable camera prediction into plausible calibration.
+    for c in range(len(entries)):
+        delta=Rotation.from_matrix(E[ci==c,:,:3]@RR[c].T).magnitude()*180/np.pi
+        focal=K[ci==c,0,0]
+        if delta.max()>3 or np.ptp(focal)/np.median(focal)>.08:
+            raise ValueError('Camera estimates change over time. Keep cameras fixed and use overlapping textured views.')
+    atomic_json(work/'camera-estimates-raw.json',dict(rotations=RR.tolist(),translations=tt.tolist(),intrinsics=KK.tolist(),sample_extrinsics=E.tolist(),sample_intrinsics=K.tolist(),sample_camera_ids=camera_ids))
     from .mamma_gravity import infer as background_gravity
-    up=background_gravity(work,entries,selected,RR,KK,emit)
+    gravity_source='GeoCalib background consensus'
+    from .amd_runtime import enabled as amd_enabled
+    if amd_enabled():
+        from .mamma_floor import infer as floor_orientation
+        try:
+            up=floor_orientation(work,entries,selected,RR,emit)
+            gravity_source='VGGT background depth plane consensus'
+        except ValueError as error:
+            emit('progress',current=0,total=0,message=f'Floor geometry unavailable ({error}); checking independent scene gravity')
+            up=background_gravity(work,entries,selected,RR,KK,emit)
+    else:
+        up=background_gravity(work,entries,selected,RR,KK,emit)
     uv=[];vis=[]
     for entry in entries:
         with np.load(work/'landmarks/motion'/(entry['id']+'.npz'),allow_pickle=False) as z:
@@ -89,6 +108,10 @@ def infer(work,job,emit):
         X[first:first+len(u)]=vh[:,-1,:3]/vh[:,-1,3,None]
     X=X.reshape(*uv.shape[:3],3)
     if not np.isfinite(X).all():raise ValueError('VGGT ray geometry is degenerate. Use manual camera calibration or better-separated views.')
+    if amd_enabled():
+        from .mamma_floor import validate_reprojection
+        validation=validate_reprojection(X,uv,vis,RR,tt,KK,[e['size'] for e in entries])
+        atomic_json(work/'camera-motion-validation.json',dict(frames=frames,cameras=validation))
     import pickle
     with BY_KEY['mamma_vertices'].path.open('rb') as f:D=pickle.load(f).cpu().numpy()
     with np.load(BY_KEY['mamma_body'].path,allow_pickle=False) as z:neutral=D@z['v_template']
@@ -112,8 +135,8 @@ def infer(work,job,emit):
         r=RR[c]@Q.T;t=scale*tt[c]+r@origin
         cameras[entry['id']]=dict(intrinsic_matrix=KK[c].tolist(),extrinsics_matrix=np.column_stack((r,t)).tolist(),image_size=entry['size'],distortion_coeffs=[0.]*4)
     atomic_json(work/'camera-estimation.json',dict(assumed_height_m=job['options'].get('height_m',1.7),scale=scale,
-        initial_frames=train.tolist(),gravity_source='GeoCalib background consensus',gravity_applied_before_3d_fit=True,
-        floor_is_measured=False,warning='VGGT-Omega camera geometry and GeoCalib background gravity are estimates. Metric scale assumes the reference person height; the initial sole datum is not measured ground.'))
+        initial_frames=train.tolist(),gravity_source=gravity_source,gravity_applied_before_3d_fit=True,
+        floor_is_measured=False,warning='VGGT-Omega camera geometry and background orientation are estimates. Metric scale assumes the reference person height; the initial sole datum is not measured ground.'))
     return cameras
 
 
@@ -134,9 +157,14 @@ def run(engine,work,job,emit):
     for name,cam in cameras.items():
         E=np.array(cam['extrinsics_matrix']);R=E[:,:3];K=np.array(cam['intrinsic_matrix'])
         q=Rotation.from_matrix(R.T).as_quat()
+        distortion=cam.get('distortion_coeffs',[0.]*4)
+        # Input accepts OpenCV's five coefficients; the capture toolkit's
+        # radtan YAML schema has four. Only undistorted video is supported.
+        if any(abs(float(v))>1e-9 for v in distortion):
+            raise ValueError('MAMMA requires undistorted camera video.')
         output['cameras'][name]=dict(camera_model='pinhole',distortion_model='radtan',
             intrinsics=[float(K[0,0]),float(K[1,1]),float(K[0,2]),float(K[1,2])],resolution=cam['image_size'],
-            translation=(-R.T@E[:,3]).tolist(),rotation_quaternion=q[[3,0,1,2]].tolist(),distortion_coeffs=cam.get('distortion_coeffs',[0.]*4))
+            translation=(-R.T@E[:,3]).tolist(),rotation_quaternion=q[[3,0,1,2]].tolist(),distortion_coeffs=[0.]*4)
     (work/'calibration.yaml').write_text(yaml.safe_dump(output,sort_keys=False),encoding='utf-8')
     atomic_json(work/'camera-world.json',cameras)
     from .mamma_pipeline import run_script

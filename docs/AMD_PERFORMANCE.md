@@ -277,3 +277,126 @@ the original detector observations; these are not independent ground truth.
 This changes image inference only. No frame skipping, reduced flip testing,
 temporal precision reduction, or finger changes. Cached body/hand/export timings
 are excluded. No new standalone FBX import was tested for this optimization.
+
+## MAMMA AMD prototype optimization (2026-12-04)
+
+RX7600 8GiB, pinned torch2.15.0+rocm10.2.0; private runtime overlay.
+Fixture: synchronized calibrated static CMU Panoptic171204_pose1_sample cameras
+21/12,101 frames each (~3.37s), one actor. No automatic calibration or GUI test.
+
+| Stage | Original | Final fresh run | Selected setting |
+| --- | ---: | ---: | --- |
+| Segmentation | 204.16s | 105.55s | BF16, fast attention, encoder batch1, bounded exact FP32 frames |
+| Landmarks | 51.45s | 30.92s | FP16, batch1 |
+| 3D fitting | 257.13s | 244.59s | FP32, full101-frame batch, exact one-hot vertex indexing |
+| Stage sum | 512.74s | 381.06s | 25.7% less time |
+
+Final fresh orchestration wall time393.16s includes process startup outside
+stage timers. Original8m33 claim was the stage sum; no original comparable wall
+measurement was recorded. No skipped frames or reduced solver iteration limits.
+Peak allocated VRAM: SAM1.89GiB vs original2.86GiB; landmarks0.59GiB; fit0.44GiB.
+Final peak process working set: SAM3.62GiB, landmarks2.23GiB, fit1.44GiB.
+Lazy frame store retains2 normalized FP32 frames; direct sampled tensor checks
+were bit-exact against eager normalization, including nonsequential reads.
+
+Tested landmark FP32b2/b4, FP16b1/b2/b4, BF16b1/b4. FP16 observation delta
+median~0.023px,p95~0.074px,max~0.31px versus FP32. BF16 max1.9-2.17px without
+meaningful speed gain: rejected. Stage startup varies; warm second-camera FP16
+b1 inference4.32s vs b2 5.77s/b4 4.59s, so batch1 retained. SAM BF16 fast b1
+101.23s vs b2 115.91s; FP16 fast b1 112.41s: BF16b1 retained. All202 masks
+compared: BF16b1 medianIoU0.99946,min0.98364; worst silhouettes inspected.
+
+Body forward/backward warm probe FP32 batch10159.5ms, batch32109.9ms,
+batch16168.6ms; FP16 batch101193.6ms/max3.08mm vertex difference; BF16 batch32
+290.5ms/max24.77mm: reduced precision/chunking rejected. Exact one-hot indexing
+alone full fit234.06s with bit-identical vertices,joints,translation and rotations.
+Traced FP32/index full fit222.92s but max1.89deg rotation difference: modest
+additional saving did not justify adoption. Full solver settings/early stop kept.
+
+Combined final versus baseline: joint delta median0.368mm,p95 1.664mm,max8.630mm;
+vertex median0.394mm,p95 1.389mm,max8.630mm; root translation max0.738mm; local
+rotation median0.268deg,p95 0.961deg,max2.136deg. Joint second-difference p95
+19.6686mm vs19.6680mm baseline; max33.961mm vs33.792mm. Projection medians
+2.307px/2.326px vs2.307px/2.324px. All101 frames finite and numerically compared;
+worst-difference frames61/62/63 visually checked in both views. These measure
+baseline consistency, not independent ground-truth accuracy or universal quality.
+
+Local evidence: work/mamma-amd/optimized-profile.json (settings/source hashes),
+speed/{landmark-sweep,sam-sweep,fit-precision-probe,lazy-frame-check}.json,
+speed/combined/{combined-report,baseline-comparison,reconstruction-check}.json,
+worst-frame-comparison.jpg and reconstruction-comparison.mp4. Source hooks and
+benchmark launchers remain private prototypes in work; production GUI/runtime
+registration, packaging, automatic calibration and multi-person tests remain open.
+
+## MAMMA fitting follow-up (2026-12-04)
+
+Full101-frame2-view fitting on the SAME cached observations as the previous
+optimized combined run:244.593s ->98.156s ->84.500s (65.5% less fitting time,
+2.89x speed). First improvement evaluates only669 vertices needed for512 surface
+observations and the complete127-joint set; also evaluates the kinematic tree
+in depth groups, avoiding54 GPU-parent scalar reads per forward. FP32 remains.
+Final mesh generation still uses the normal full10475-vertex SMPL-X model.
+Second improvement caches immutable camera observations/weights per fitting
+stage;84.5s output is bit-identical to98.156s output, including rotations/root.
+
+The observed-vertex path is guarded to one actor, one-hot downsample selection,
+vertex fitting and a fixed allowed loss set. Multi-person/unsupported losses
+retain full geometry. Single-person intersection is mathematically zero; the
+existing zero term and LBFGS closure return semantics are preserved. No optimizer
+bug fix, changed early-stop policy, frame dropping or reduced iteration budget.
+Diagnostic uncertainty rescaling only affected a fresh advanced-indexed copy;
+its unused work is omitted only in this guarded path, enabling immutable caches.
+
+Warm full body forward/backward~60ms vs grouped observed-vertex~10-11ms before
+profiler overhead. CPU profile shows54 local-scalar parent reads and180 bmm calls
+in full evaluation versus47 bmm calls with the grouped path. Micro-tests check
+real poses and perturbed poses; separate1/7/31-frame randomized pose/shape tests
+passed, max vertex component difference2.4e-7m, input gradients finite and close.
+These are algebraic/gradient checks, not new independent motion ground truth.
+
+Final84.5s result vs prior244.6s combined fit: joint median0.158mm,p95 0.860mm,
+max3.293mm; vertices median0.186mm,p95 0.773mm,max3.303mm; root max0.619mm;
+local rotation median0.280deg,p95 0.815deg,max2.166deg. Joint second-difference
+p95 19.6768mm vs19.6686mm, max34.0616mm vs33.9615mm. Projection medians
+2.315/2.334px vs2.307/2.326px. Full101-frame finite mesh/joint outputs verified;
+worst-difference frames48/49/50 visually compared in BOTH views, no obvious body
+regression. Baseline consistency only, not a universal no-quality-loss claim.
+
+Evidence: work/mamma-amd/speed/fit-observed-{grouped,cached}/fit-report.json,
+fit-observed-cached/{baseline-comparison,cache-equivalence,reconstruction-check}.json,
+worst-frame-comparison.jpg, reconstruction-comparison.mp4, geometry-regressions.json
+and profile-*.txt under speed. work/mamma-amd/optimized-profile.json updated with
+settings/source hashes; combined launcher selects the new fitting flags. The
+full pipeline has NOT been rerun with these final fitting changes: prior SAM+
+landmark timings plus new fitting estimate221s of stage work (~3m41s), excluding
+process startup. Prototype still unregistered; no GUI/export or multi-person
+reconstruction claim. Existing GVHMR/ExMR runtime paths remain untouched.
+
+
+### MAMMA AMD GUI reconstruction — 2026-12-04
+Fresh Reconstruct 3D button run, two calibrated static cameras,101frames/3.37s,
+one person, correction off: **267.89s total** including workers/startup/UI.
+Measured stage process times: preparation6.73s, SAM masks108.91s, FP16 landmarks
+25.12s, calibration import0.98s, FP32 fit89.80s (solver84.40s), publication12.53s.
+Peak stage working set3.46GiB, PyTorch allocatedVRAM1.89GiB; not whole-system
+RAM/VRAM usage. All101-frame full meshes/joints finite. Result:
+projects/AMD-MAMMA-GUI-Fresh, generationb11bc2a5b143f5f6cd2c6a3f.
+Automatic calibration timing and quality are separate from this manual-camera run.
+
+Automatic cameras tested separately: six background images, BF16 VGGT with AMD
+fast attention plus GeoCalib38.55s; relative rotation error1.93degrees, but gravity
+consensus rejected this dome-room footage. This is not a successful automatic
+reconstruction timing. Ordinary math attention spilled5.34GiB shared memory and
+was stopped. Manual-camera total above excludes this stage.
+
+
+### MAMMA automatic calibration GUI verification (2026-12-04)
+RX7600/16GiB RAM: fresh101frame/two-camera automatic reconstruction started with
+GUI Reconstruct3D completed4m51s. Camera stage21.687s, working-set peak5.85GiB,
+GPU allocated peak2.87GiB. Sampled minimum system RAM1.95GiB during final stages.
+MAMMA GUI now uses Automatic routing: forced Low Memory CPU offload caused RAM
+safety stops despite sufficient VRAM. Same weights, precision and geometry
+checks; Resource Safety retained. Outdoor4camera/426frame calibration recheck
+39.169s, identical estimates to prior66.297s run (warm cache/loading differs;
+not an isolated speedup benchmark). Outdoor full fit stopped per user request.
+Evidence work/mamma-amd/gui-automatic-final.json and auto-outdoor-final-camera.json.

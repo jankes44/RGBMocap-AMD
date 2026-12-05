@@ -362,8 +362,8 @@ class ModelWorkspace:
     def open_workspace(self,root):
         try:
             root=Path(root).resolve();state=workspace.read(root)
-            from .amd_runtime import model_available
-            if not model_available(state['active_model']):
+            from .amd_runtime import model_viewable
+            if not model_viewable(state['active_model']):
                 raise ValueError('This project uses a workflow not adapted to AMD yet.')
             workspace.model_project(root,state['active_model'],state)
             if self.workspace_root is not None and self.workspace_root!=root and not self.busy:
@@ -385,8 +385,8 @@ class ModelWorkspace:
     def switch_workspace_model(self,model,opening=False,*,fps_mode=None):
         root=self.workspace_root
         try:
-            from .amd_runtime import model_available
-            if not model_available(model):
+            from .amd_runtime import model_viewable
+            if not model_viewable(model):
                 raise ValueError('This workflow is not adapted to AMD yet.')
             state=workspace.read(root)
             if not opening:

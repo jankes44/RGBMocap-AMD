@@ -135,9 +135,17 @@ class MammaWorkspace:
         box.setSpacing(10);box.setAlignment(Qt.AlignTop)
         box.addWidget(QLabel('Camera Calibration'))
         self.mamma_camera_mode=QComboBox()
-        self.mamma_camera_mode.addItem('VGGT-Omega + GeoCalib (Automatic)','vggt')
+        from .amd_runtime import enabled as amd_enabled
+        automatic_label='Automatic (no calibration board)' if amd_enabled() else 'VGGT-Omega + GeoCalib (Automatic)'
+        self.mamma_camera_mode.addItem(automatic_label,'vggt')
         self.mamma_camera_mode.addItem('Manual Camera Data','manual')
-        self.mamma_camera_mode.setToolTip('VGGT-Omega estimates fixed-camera placement. GeoCalib estimates background vertical direction before MAMMA 3D fitting. Manual uses your calibration without automatic gravity changes.')
+        self.mamma_camera_mode.setToolTip(
+            'Use synchronized videos from fixed cameras with overlapping views and a visible level floor. '
+            'On AMD, VGGT estimates camera placement and validates background floor orientation; '
+            'GeoCalib is the fallback when floor evidence is insufficient. Reference Height supplies scale. '
+            'Inconsistent estimates are rejected. Manual uses supplied calibration unchanged.'
+            if amd_enabled() else
+            'VGGT-Omega estimates fixed-camera placement. GeoCalib estimates background vertical direction before MAMMA 3D fitting. Manual uses your calibration without automatic gravity changes.')
         self.mamma_camera_mode.currentIndexChanged.connect(self.mamma_settings_changed)
         box.addWidget(self.mamma_camera_mode)
         self.mamma_vggt_opt=QCheckBox(LABEL)
@@ -194,7 +202,9 @@ class MammaWorkspace:
         self.slider.video_track_label='Source clip';self.slider._cache_key=None
 
     def load_mamma_videos(self,paths,restore=None):
-        if self.busy or self.contact_saving:return False
+        # Publication restores its result before the worker queue clears busy.
+        # Only internal restoration may open previews while that job finishes.
+        if (self.busy and restore is None) or self.contact_saving:return False
         try:
             paths=video_paths(paths)
             self.stop_playback();self.mamma_pending=True;self._mamma_restore=restore
@@ -499,7 +509,7 @@ class MammaWorkspace:
                                        and not self._mamma_missing_sources)
             self.find_person_button.setEnabled(False)
             self.models_button.setEnabled(not self.busy)
-            self.run_button.setToolTip('Reconstruct the same performance from two or more synchronized fixed-camera videos. No fixed camera-count maximum; available RAM and VRAM determine practical capacity. Uses SAM 2.1 masks, MAMMA FP32 landmarks, VGGT or supplied cameras and the full MAMMA body fit. No automatic video synchronization is performed.')
+            self.run_button.setToolTip('Reconstruct the same performance from two or more synchronized fixed-camera videos. No fixed camera-count maximum; available RAM and VRAM determine practical capacity. Uses SAM 2.1 masks, MAMMA surface landmarks, VGGT or supplied cameras and the full MAMMA body fit. No automatic video synchronization is performed.')
             try:
                 if self._mamma_missing_sources:
                     names=', '.join(self._mamma_missing_sources)
@@ -509,7 +519,9 @@ class MammaWorkspace:
                 message=''
                 if self.mamma_inputs and len(self.mamma_inputs)<2:
                     message='Reconstruction requires at least two synchronized camera videos.'
-                elif self.project is not None and getattr(self,'_mamma_committed_options',None)!=self.mamma_options():
+                elif self.project is not None and (
+                    {'calibration':None, **(getattr(self,'_mamma_committed_options',None) or {})}
+                    != self.mamma_options()):
                     message='Camera/person settings changed. Reconstruct 3D to apply; the previous motion is still displayed.'
                 self.mamma_setup_notice.setText(message);self.mamma_setup_notice.setVisible(bool(message))
             except (OSError,ValueError,RuntimeError) as error:

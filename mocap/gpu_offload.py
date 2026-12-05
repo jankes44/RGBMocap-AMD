@@ -70,7 +70,11 @@ def load_vggt(checkpoint, device, camera_only=True, low_memory=False, *, optimiz
     # Only the validated camera-only fast path skips disposable initial weights.
     # Low Memory retains copy loading: assign-backed offload increased Windows
     # private allocation in the paired tests. Keep generic depth loading intact.
-    meta_assign = camera_only and not low_memory
+    from .amd_runtime import enabled as amd_enabled
+    # AMD camera loading must not allocate an extra FP32 model on the CPU:
+    # Low Memory block offload otherwise peaks beyond a 16 GiB GUI machine.
+    # Keep the separately measured CUDA copy-loading policy unchanged.
+    meta_assign = camera_only and (not low_memory or amd_enabled())
     if meta_assign:
         with torch.device('meta'):
             model = VGGTOmega(enable_depth=False).eval()
@@ -87,6 +91,12 @@ def load_vggt(checkpoint, device, camera_only=True, low_memory=False, *, optimiz
     if optimize_camera:
         from .vggt_camera_opt import configure
         configure(model)
+    if meta_assign and low_memory and amd_enabled():
+        # BF16 conversion releases most checkpoint tensors, but small FP32
+        # heads/buffers otherwise keep the entire mmap resident during offload.
+        # Detach those remaining tensors without changing any values or dtype.
+        model._apply(lambda t: t.clone() if t.dtype != torch.bfloat16 else t)
+        gc.collect()
     if low_memory:model._mocap_offload = BlockOffload(model, device)
     else:model.to(device)
     return model

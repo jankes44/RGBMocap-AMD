@@ -28,6 +28,9 @@ def apply(window, defaults=False):
         window.correction_button.setEnabled(False)
         window.correction_controls.setEnabled(False)
     # These are the verified memory/camera settings for this installation.
-    window.compute_mode.setCurrentIndex(window.compute_mode.findData('low_memory'))
+    mamma = window.model_choice.currentData() == 'mamma'
+    window.compute_mode.setCurrentIndex(window.compute_mode.findData('auto' if mamma else 'low_memory'))
     window.compute_mode.setEnabled(False)
-    window.compute_mode.setToolTip('Low Memory is selected for this AMD installation.')
+    window.compute_mode.setToolTip(
+        'MAMMA uses adaptive GPU loading to avoid excessive CPU offload RAM; GPU OOM recovery and Resource Safety remain enabled.'
+        if mamma else 'Low Memory is selected for this AMD installation.')

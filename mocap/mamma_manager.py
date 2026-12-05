@@ -14,7 +14,7 @@ def runtime_panel(parent):
     try:
         from .mamma_runtime import configuration
         cfg=configuration()
-        label.setText('MAMMA runtime: Ready' if cfg.get('version')==3 else 'MAMMA runtime: Configured separately')
+        label.setText('MAMMA runtime: AMD Optimized' if cfg.get('backend')=='rocm' else 'MAMMA runtime: Ready' if cfg.get('version')==3 else 'MAMMA runtime: Configured separately')
         label.setToolTip('Python: '+cfg['python']+'\nEngine: '+cfg['engine']+'\nThis environment is isolated from the single-video models.')
     except (OSError,RuntimeError,ValueError) as error:
         label.setText('MAMMA runtime: Setup required');label.setToolTip(str(error));set_appearance_style(label, 'color:#ffb45c')
@@ -34,7 +34,11 @@ def setup_instructions(parent):
     except (OSError,ValueError):pass
     size=report.get('installed_bytes',0)
     measured=(f'{size/1024**3:.2f} GiB on this PC' if size else 'approximately 6–8 GiB')
-    text.setHtml(f'''<h3>MAMMA separate runtime</h3>
+    from .amd_runtime import enabled
+    if enabled():
+        text.setPlainText((ROOT/'docs/AMD_MAMMA.md').read_text(encoding='utf-8'))
+    else:
+        text.setHtml(f'''<h3>MAMMA separate runtime</h3>
 <p>Installed size: <b>{measured}</b>, excluding model weights and developer tools.
 Allow about <b>18 GiB free</b> during setup for downloads and compilation. Other model runtimes stay unchanged.</p>
 <ol><li>Install <a href="https://visualstudio.microsoft.com/downloads/">Visual Studio 2022 Build Tools</a> with
@@ -59,6 +63,7 @@ The table provides instructions and SHA-256 checked imports. Public supporting w
 <p>Setup logs: <code>.setup/logs/mamma-*.log</code>.<br>Details: <code>docs/MAMMA.md</code>.</p>''')
     layout.addWidget(text);buttons=QHBoxLayout()
     copy=QPushButton('Copy Setup Command');copy.setToolTip('Copy a command to run after closing RGB MoCap.')
+    copy.setVisible(not enabled())
     copy.clicked.connect(lambda:QApplication.clipboard().setText('cd /d "'+str(ROOT)+'"\r\nSetup_MAMMA.cmd'))
     close=QPushButton('Close');close.clicked.connect(dialog.accept)
     buttons.addWidget(copy);buttons.addStretch();buttons.addWidget(close);layout.addLayout(buttons)

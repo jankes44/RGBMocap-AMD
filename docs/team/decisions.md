@@ -279,3 +279,83 @@ and learned ankle sequence FP32. Full-clip measured maximum angular deviation
 speed benefit; SDPA gain too small to justify another backend adaptation. No
 frame skipping, model replacement, or removal of mirrored-image testing. Keep
 original projects/results and conservative behavior on other AMD hardware.
+
+## 2026-12-04 — MAMMA AMD feasibility boundary
+Use a private isolated overlay and supplied synchronized fixed-camera calibration
+for the first AMD trial. This separates GPU/runtime compatibility from camera
+estimation quality and preserves the working GVHMR/ExMR runtimes. Verified one-
+actor two-view101-frame reconstruction; do not register the experimental overlay
+as a validated CUDA runtime or enable GUI MAMMA on that basis. CPU8-connected
+mask cleanup and bounded Torch SDF remain private prototypes; the single-actor
+real test does not validate multi-person collision behavior. Recording/autosync
+is a later feature. See state.md for measurements and remaining work.
+
+## 2026-12-04 — MAMMA measured optimization selection
+Keep fitting FP32 with the full temporal batch and normal convergence settings:
+reduced precision/chunking were slower, with larger geometry differences.
+Accept exact one-hot downsample indexing (full fit bit-identical); reject tracing
+for only11s additional saving and altered rotations. Use SAM BF16/fast attention,
+encoder batch1, exact lazy FP32 frame storage; FP16b1 landmark prediction.
+Fresh complete two-view test and numerical/visual comparisons recorded in
+AMD_PERFORMANCE.md. Selection is a local RX7600 prototype, not a GUI-ready
+runtime profile or a guarantee for other clips/GPUs. Preserve baseline outputs.
+
+## 2026-12-04 — MAMMA fitting computation reduction
+Accept guarded observed-vertex FP32 evaluation, grouped joint transforms and
+immutable per-stage observation caching for the tested single-actor fitting path.
+Keep full geometry for multi-person/unsupported losses and final mesh generation.
+Preserve iteration/convergence and existing loss/closure semantics. Full101-frame
+fit84.5s vs244.6s with submillimetre median joint change; cache itself bit-exact.
+Detailed evidence/limitations: AMD_PERFORMANCE.md. This supersedes the earlier
+claim that one-hot indexing alone is the selected fitting optimization. Prototype
+GUI/packaging scope remains unchanged; do not claim a fresh full-pipeline timing.
+
+
+### 2026-12-04 — Separate MAMMA result viewing from AMD inference readiness
+User requested the completed prototype in the GUI. Reuse native MAMMA publication
+and multi-camera review; expose saved results without registering the experimental
+runtime or enabling new inference. Preserve the benchmark and record coordinate
+conversion in the separate imported project. This supersedes “no GUI enablement”
+only for saved-result review; production reconstruction readiness is unchanged.
+
+
+### 2026-12-04 — Enable explicitly verified local AMD MAMMA inference
+User requested processing their own synchronized camera videos from the GUI.
+Keep isolated AMD receipt/runtime, preserve NVIDIA installer and paths, promote
+only previously measured optimized defaults. Use official landmark-visibility
+loss in AMD to preserve the measured fit; CUDA retains its existing weighting
+bridge. Automatic camera calibration requires independently verified GeoCalib
+support and VGGT weights; do not silently substitute supplied/sample cameras.
+Native fixed-camera GUI workflow reused; recording/synchronization remain separate.
+
+AMD camera verification: enable supported ROCm fast attention for VGGT to avoid
+math-attention shared-memory spill. Preserve gravity rejection on the dome sample;
+never substitute its known cameras into a claimed automatic result. Preserve raw
+gravity observations when rejected so failures can be diagnosed.
+
+
+### 2026-12-04 — Board-free AMD camera orientation from validated background depth
+GeoCalib dome errors reproduced on CPU and GPU; do not lower its acceptance
+thresholds. Use VGGT dense depth with actor-excluded background proposals,
+planarity/spatial holdouts and strict camera/time consensus. Retain GeoCalib as
+an independently checked fallback. Validate visible motion over the full take,
+including reprojection, positive depth and sufficient triangulation baseline.
+Keep reference cameras strictly evaluation-only and retain height as a scale
+assumption. Private actor-landmark camera refinement was rejected: better 2D
+error but worse camera rotation against reference.
+User chose to stop the long outdoor two-person motion fit after its successful
+426-frame/four-camera calibration checks and prioritize a real fresh GUI-button
+indoor reconstruction. Do not describe the outdoor full motion fit as complete.
+
+
+### MAMMA GUI RAM routing (2026-12-04)
+Forced Low Memory CPU offload twice stopped actual GUI automatic calibration
+at the system RAM reserve on the16GiB PC. MAMMA now uses Automatic GPU routing
+on AMD; other workflows retain their verified Low Memory policy. Isolated
+camera stage with GUI resident passed22.21s with2.32GiB minimum free RAM.
+Keep OOM fallback and Resource Safety. Avoid disposable FP32 allocations in
+AMD camera loading and upload depth aggregator layers while converting.
+This changes allocation/routing, not weights, precision or geometry checks.
+Final whole-GUI run passed4m51s with safety enabled (generation6374c0b06aa37c372ffed70d);
+full indoor geometry, playback and camera switching verified. Outdoor camera-only
+recheck39.169s preserved identical estimates across all426frames.

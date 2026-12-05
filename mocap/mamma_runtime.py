@@ -19,6 +19,10 @@ ENGINE_FILES = ('LICENSE', 'segmentation/run_ma_masks.py', 'landmarks/run_ma_2d.
 
 
 def configuration(root=ROOT):
+    from .amd_runtime import enabled
+    if enabled():
+        from .mamma_amd_runtime import configuration as amd_configuration
+        return amd_configuration(root)
     path = Path(root)/'.setup/mamma-runtime.json'
     if not path.is_file():
         raise RuntimeError('MAMMA runtime is not installed. Close the app and run Setup_MAMMA.cmd. See docs/MAMMA.md.')
@@ -47,6 +51,10 @@ def command(stage, args):
 
 
 def activate():
+    from .amd_runtime import enabled
+    if enabled():
+        from .mamma_amd_runtime import activate as amd_activate
+        return amd_activate()
     import importlib.metadata as metadata
     cfg = configuration()
     if Path(sys.executable).resolve() != Path(cfg['python']).resolve() or sys.version_info[:2] != (3, 11):

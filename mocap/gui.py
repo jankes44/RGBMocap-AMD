@@ -1104,8 +1104,8 @@ class MainWindow(FirstPersonWorkspace,PreviewExportWorkspace,GemXWorkspace,Promp
             self.status.setText(str(error))
             return False
         manifest = json.loads((project / "project.json").read_text(encoding="utf-8"))
-        from .amd_runtime import model_available
-        if not model_available(manifest.get('pipeline', {}).get('model', 'gvhmr')):
+        from .amd_runtime import model_viewable
+        if not model_viewable(manifest.get('pipeline', {}).get('model', 'gvhmr')):
             self.status.setText('This project uses a workflow not adapted to AMD yet.');return False
         self._rife_source_fps = float(manifest.get('source', {}).get('fps') or 0)
         self.set_motion_fps(manifest.get('fps_mode', 'default'))

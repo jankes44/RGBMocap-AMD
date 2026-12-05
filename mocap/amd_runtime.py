@@ -3,11 +3,16 @@ import os
 import sys
 from pathlib import Path
 
-SUPPORTED_MODELS = ('exmr', 'gvhmr', 'gvhmr_fp32', 'instanthmr')
+SUPPORTED_MODELS = ('exmr', 'gvhmr', 'gvhmr_fp32', 'instanthmr', 'mamma')
 
 
 def model_available(key):
     return key in SUPPORTED_MODELS if enabled() else key not in ('gvhmr_fp32','instanthmr')
+
+
+def model_viewable(key):
+    """Saved native MAMMA results can be reviewed without its inference runtime."""
+    return model_available(key) or (enabled() and key == 'mamma')
 
 
 def default_refinements(key='gvhmr'):
@@ -34,6 +39,9 @@ def verify(root):
 
 
 def command(root, stage, args):
+    if stage.startswith('mamma_'):
+        from .mamma_runtime import command as mamma_command
+        return mamma_command(stage, args)
     if stage == 'face_track':
         from .face_runtime import command as face_command
         return face_command(args)

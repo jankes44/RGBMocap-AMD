@@ -124,12 +124,14 @@ def prepare(path, job):
         except (OSError,ValueError,KeyError,TypeError) as error:
             raise RuntimeError('MAMMA background gravity support is unavailable. Close RGB MoCap and run install.cmd, then prepare Scene Gravity / GeoCalib in Model Manager.') from error
     identity['runtime']=dict(packages=runtime['packages'],managed_id=runtime.get('managed_id'))
+    if runtime.get('backend')=='rocm':
+        identity['runtime'].update(backend='rocm',profile=runtime['profile'],helpers=runtime['helpers'],gpu_arch=runtime['gpu_arch'])
     # All connector code contributes, not just the model prediction script.
     from .paths import ROOT
     from .storage import sha256
     from .resource_cache import code_hash
     # Exact-byte aliases retain inference after the download-only progress fix.
-    identity['code']={name:(code_hash if name in {'mamma_pipeline.py','worker_progress.py'} else sha256)(ROOT/'mocap'/name) for name in ('mamma_pipeline.py','mamma_sam_frames.py','mamma_camera.py','mamma_gravity.py','mamma_gravity_worker.py','mamma_inputs.py','image_io.py','memory_mode.py','gpu_offload.py','worker_progress.py','runtime_registry.py','camera_alignment_support.py')}
+    identity['code']={name:(code_hash if name in {'mamma_pipeline.py','worker_progress.py'} else sha256)(ROOT/'mocap'/name) for name in ('mamma_pipeline.py','mamma_sam_frames.py','mamma_camera.py','mamma_floor.py','mamma_gravity.py','mamma_gravity_worker.py','mamma_inputs.py','image_io.py','memory_mode.py','gpu_offload.py','worker_progress.py','runtime_registry.py','camera_alignment_support.py')}
     if camera_options.get('vggt_opt'):
         identity['code']['vggt_camera_opt.py']=sha256(ROOT/'mocap/vggt_camera_opt.py')
     if interpolation:
@@ -287,7 +289,8 @@ def fit(engine,work,job):
                         q=torch.nn.functional.conv1d(torch.nn.functional.pad(q[None,None],(2,2),mode='replicate'),kernel)[0,0]
                 weights.append(v*q[:,None])
         return unfloored(pts2d,pts3d_pred,intrinsics,extrinsics,loss,weights,0.,weight)
-    losses.proj_pts_loss=weighted
+    from .amd_runtime import enabled as amd_enabled
+    if not amd_enabled():losses.proj_pts_loss=weighted
     from .models import BY_KEY
     os.environ['MAMMA_SPEED_VARIANT']='quiet-fit'
     # Upstream expects its body-part index arrays beside the registered D512
@@ -335,6 +338,7 @@ def main(argv=None,engine=None):
             import tempfile
             cache=HOME/'cache/mamma';cache.mkdir(parents=True,exist_ok=True)
             temp=cache/'temp';temp.mkdir(exist_ok=True);tempfile.tempdir=str(temp)
+            (cache/'yolo').mkdir(exist_ok=True)
             os.environ.update(TEMP=str(temp),TMP=str(temp),YOLO_CONFIG_DIR=str(cache/'yolo'),
                 HF_HOME=str(cache/'hf'),HF_HUB_OFFLINE='1',MPLCONFIGDIR=str(cache/'mpl'),MPLBACKEND='Agg',
                 WANDB_MODE='disabled',NO_ALBUMENTATIONS_UPDATE='1')
